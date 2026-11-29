@@ -136,6 +136,47 @@ Der Player wertet gültige externe Zuweisungen vor Zeitplänen und dem Standardk
 
 ## Sicherheitswarnungen
 
+### Höchste DWD-Warnung automatisch auswählen (ab 3.55.0)
+
+`POST /api/v1/dwd/trigger-highest` mit eigenem Maschinenzugang:
+
+```json
+{
+  "locationId": "STANDORT_ID",
+  "targets": [{"type": "group", "id": "GRUPPEN_ID"}],
+  "presentation": {"mode": "interval", "durationSeconds": 30, "intervalMinutes": 5},
+  "totalDurationMinutes": 60,
+  "minSeverity": 1
+}
+```
+
+Wählt beim Aufruf eine bereits gültige DWD-Warnung: höchste Stufe, bei Gleichstand
+frühester Beginn, dann Warnungskennung. Zukünftige Warnungen bleiben unberücksichtigt.
+Standort-ID ist die Kiosky-ID, nicht die WarnCellID. Am Standort muss eine gültige
+Warngebietskennung hinterlegt und DWD aktiviert sein. Ohne `targets` gilt der Quellstandort.
+
+`mode`: `once` (Standard), `interval` oder `continuous`. Dauer in Sekunden
+(1–86400, Standard 30), Intervall in Minuten (1–10080, Standard 10). Die Dauer darf
+im Intervallmodus das Intervall nicht überschreiten. Gesamtlaufzeit in Minuten
+(1–10080, Standard 60) beginnt beim Trigger, umfasst Pausen und wird durch einen
+späten Playerstart nicht verlängert. `minSeverity`: 1–4 (Standard 1); für
+ausschließlich Unwetter Stufe 3 oder höher verwenden.
+
+Antwort: `{triggered:true,warning:{…},playbackEndsAt:"…"}`. Amtliche Texte und
+`warning.endsAt` bleiben erhalten. Die Gesamtlaufzeit bleibt auch nach Neustart und
+Hintergrundabgleich gespeichert; bekannte Rücknahmen und frühere amtliche Enden
+begrenzen sie. Im Player begrenzt ein lokaler Timer jede Einblendung.
+Keine passende Warnung: HTTP 200 mit
+`{triggered:false,reason:"NO_ACTIVE_WARNING",warning:null,playbackEndsAt:null}`.
+Providerfehler sind Fehler und löschen keine laufende Warnung. Es entsteht kein
+Dauerabonnement auf spätere Warnungen. Erneutes Auslösen startet bewusst neu;
+daher nicht jede Statusabfrage erneut als Trigger verwenden.
+
+Home Assistant ab HACS-Integration **1.1.0**: Aktion `kiosky.trigger_dwd_warning`.
+[Bedienung und Beispiel](dwd-warnings.md#home-assistant-und-externe-automationen).
+Der bestehende Emergency-Sensor und `end_emergency` betreffen weiterhin die separate
+Notfallsteuerung. Manuelles Beenden der DWD-Ausspielung bleibt im Kiosky-Backend möglich.
+
 Warnung aktivieren:
 
 ```http

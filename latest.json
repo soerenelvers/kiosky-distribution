@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "source_commit": "d66ff44a1053424e7e14b7dda604870f6f927b1e",
+  "source_commit": "db078fb0089d15a133855746d519949294b81c1d",
   "product": "kiosky",
-  "version": "3.54.0",
-  "released_at": "2026-11-24T23:42:49.589Z",
+  "version": "3.55.0",
+  "released_at": "2026-11-29T18:00:39.102Z",
   "channel": "stable",
-  "release_notes": "## [3.54.0]\n\n- Gekoppelte Player unabhängig benennen und einzeln identifizieren; die Einblendung zeigt den Namen und die Gerätekennung. Displayweite Befehle bleiben erhalten.\n- Geschützte Bildschirmfoto-Anforderung für native WebView2-/Chromium-Player: tatsächliche Browserausgabe statt Konfigurationsvorschau, zeitlich begrenzte Anforderung und Anzeige, begrenzte Dateigröße, keine Aufnahme fremder Desktopfenster und kein Debugging-Port. Nicht unterstützte Browser melden dies ausdrücklich.\n- Dauerhafter HTTPS-App-/Mediencache für Offline-Kaltstarts nach einer erfolgreichen Ersteinrichtung; neue Caches ersetzen vorherige Caches erst nach vollständiger Vorbereitung. Externe Streams und zu große Medien bleiben onlineabhängig.\n- Globale gestaffelte Playerupdates mit Pause sowie 5-, 25-, 50- und 100-Prozent-Freigabe. Gruppenzuordnung bleibt lokal erhalten; zuerst die neuen Updater einmal bei vollständiger Freigabe verteilen.\n- Gemeinsame Umsetzung für Standalone, WordPress und TYPO3 einschließlich Geräte-/Standort-/Rollenprüfungen, privater CMS-Fotoablage und Playernamen bei verschlüsselten Systemumzügen.\n- Ticketanbieterprüfung für Eventim, ADticket/Reservix und eintrittskarten.io dokumentiert. Der automatische Restkartenabruf bleibt mangels freigegebener Bestandsverträge und Testzugänge offen; bestehende manuelle Angaben und Ticket-Auswahlseiten bleiben nutzbar.",
-  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.54.0",
+  "release_notes": "## [3.55.0]\n\n- Neue authentifizierte External-Control-Aktion für Home Assistant: höchste aktuell gültige DWD-Warnung eines Standorts auswählen und gezielt ausspielen. Zukünftige/abgelaufene Warnungen bleiben unberücksichtigt; Gleichstände sind deterministisch.\n- Einblenddauer, einmalige/durchgehende/wiederholte Ausgabe, Wiederholungsintervall, Mindestwarnstufe und maximale Gesamtlaufzeit einstellbar. Gesamtlaufzeit bleibt über Neustarts und DWD-Abgleich erhalten und wird lokal im Player begrenzt.\n- Identisches Verhalten für Standalone, WordPress und TYPO3; keine Änderung an amtlichen Texten/Endzeiten, Standortvorgaben oder bestehenden Warnungsprioritäten. Keine passende Warnung ist ein expliziter erfolgreicher Leerlauf; Providerfehler erhalten bestehende Warnungen.",
+  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.55.0",
   "minimum_requirements": {
     "node": "22.5",
     "php": "8.2",
@@ -14,34 +14,34 @@
     "typo3": "13.4"
   },
   "compatibility": {
-    "core_version": "3.54.0",
+    "core_version": "3.55.0",
     "api_version": "1",
-    "wordpress_plugin_version": "3.54.0",
-    "typo3_extension_version": "3.54.0"
+    "wordpress_plugin_version": "3.55.0",
+    "typo3_extension_version": "3.55.0"
   },
   "components": {
     "core": {
-      "version": "3.54.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.54.0.zip?ref=v3.54.0",
-      "sha256": "f6e74ebb00de82fe69f8d04550c77fd23e692451c41747ae88e7dff0ae8e58d1"
+      "version": "3.55.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.55.0.zip?ref=v3.55.0",
+      "sha256": "0cb103c3e518a0e3b504e886405f481f6cde1973143cad0bb948616bf301b703"
     },
     "standalone": {
-      "version": "3.54.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.54.0.zip?ref=v3.54.0",
-      "sha256": "f6e74ebb00de82fe69f8d04550c77fd23e692451c41747ae88e7dff0ae8e58d1"
+      "version": "3.55.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.55.0.zip?ref=v3.55.0",
+      "sha256": "0cb103c3e518a0e3b504e886405f481f6cde1973143cad0bb948616bf301b703"
     },
     "wordpress": {
-      "version": "3.54.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.54.0.zip?ref=v3.54.0",
-      "sha256": "890fdcc544fcf181d533aca087b757f10e8a7e4fe408d69fc17e3e42952c672d",
+      "version": "3.55.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.55.0.zip?ref=v3.55.0",
+      "sha256": "7908078375f9121a67baa3069c40364f722c04e740d4602d2d29242a037fff11",
       "requires_php": "8.1",
       "requires_wordpress": "6.6",
       "tested_up_to": "7.1"
     },
     "typo3": {
-      "version": "3.54.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.54.0.zip?ref=v3.54.0",
-      "sha256": "974126cf5036b44031e6d2fd0fda6fbbc7b552e511ce932e5ee4053251233d86",
+      "version": "3.55.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.55.0.zip?ref=v3.55.0",
+      "sha256": "4348a1d78c578989aad3b1dc98fd5daa6aaed4f99b99ad670fff07f4b9af8a09",
       "package": "casesound/kiosky",
       "requires_php": "8.2",
       "supported_typo3": [

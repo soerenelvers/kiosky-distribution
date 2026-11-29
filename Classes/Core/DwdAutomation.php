@@ -1,0 +1,33 @@
+<?php
+declare(strict_types=1);
+namespace Kiosky\Core;
+
+/** Machine input never accepts provider URLs, official text or official expiry. */
+final class DwdAutomation
+{
+    public static function input(array $input):array
+    {
+        if(array_diff(array_keys($input),['locationId','targets','presentation','totalDurationMinutes','minSeverity']))throw new \RuntimeException('Unbekannter DWD-Parameter.',422);
+        $location=$input['locationId']??null;$total=$input['totalDurationMinutes']??60;$minimum=$input['minSeverity']??1;
+        if(!is_string($location)||trim($location)===''||strlen($location)>100)throw new \RuntimeException('Bitte einen Standort wählen.',422);
+        if(!is_int($total)||$total<1||$total>10080)throw new \RuntimeException('totalDurationMinutes muss zwischen 1 und 10080 Minuten liegen.',422);
+        if(!is_int($minimum)||$minimum<1||$minimum>4)throw new \RuntimeException('minSeverity muss zwischen 1 und 4 liegen.',422);
+        $targets=$input['targets']??[['type'=>'location','id'=>$location]];
+        if(!is_array($targets)||!array_is_list($targets)||!$targets||count($targets)>500)throw new \RuntimeException('Bitte gültige Ziele wählen.',422);
+        $keys=[];
+        foreach($targets as $target){
+            if(!is_array($target)||array_diff(array_keys($target),['type','id'])||!in_array($target['type']??null,['display','group','matrix','location','global'],true)||!is_string($target['id']??null)||$target['id']===''||strlen($target['id'])>100||$target['type']==='global'&&$target['id']!=='global')throw new \RuntimeException('Ungültiges Ziel.',422);
+            $keys[]=$target['type']==='global'?'global':$target['type'].':'.$target['id'];
+        }
+        if(array_key_exists('presentation',$input)&&(!is_array($input['presentation'])||array_diff(array_keys($input['presentation']),['mode','durationSeconds','intervalMinutes'])))throw new \RuntimeException('Ungültige DWD-Anzeigeregel.',422);
+        $rule=array_replace(['mode'=>'once','durationSeconds'=>30,'intervalMinutes'=>10],$input['presentation']??[]);
+        return ['locationId'=>$location,'targets'=>array_values(array_unique($keys)),'presentation'=>WarningPresentation::settings($rule,true),'totalDurationMinutes'=>$total,'minSeverity'=>$minimum];
+    }
+
+    public static function highest(array $warnings,int $now,int $minimum=1):?array
+    {
+        $eligible=array_values(array_filter($warnings,static fn($w)=>($w['severity']??0)>=$minimum&&strtotime((string)($w['startsAt']??''))!==false&&strtotime($w['startsAt'])<=$now&&strtotime((string)($w['endsAt']??''))>$now));
+        usort($eligible,static fn($a,$b)=>$b['severity']<=>$a['severity']?:strtotime($a['startsAt'])<=>strtotime($b['startsAt'])?:strcmp((string)$a['externalId'],(string)$b['externalId']));
+        return $eligible[0]??null;
+    }
+}

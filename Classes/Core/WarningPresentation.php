@@ -34,15 +34,17 @@ final class WarningPresentation
  public static function select(array $candidates,array $ledger,int $nowMs,bool $preview=false):array{
   $changed=false;$nextChangeAtMs=null;$boundary=static function(int $at)use(&$nextChangeAtMs,$nowMs):void{if($at>$nowMs&&($nextChangeAtMs===null||$at<$nextChangeAtMs))$nextChangeAtMs=$at;};
   foreach(self::grouped($candidates) as $warning){
+   $limit=($warning['source']??'')==='dwd'?self::timestamp($warning['document']['dwdActivation']['playbackEndsAt']??null):null;
+   if($limit!==null){if($nowMs>=$limit)continue;$boundary($limit);}
    $rule=self::settings(($warning['source'] ?? '')==='dwd'?($warning['dwdPresentation'] ?? null):null);
    foreach($warning['warnings']??[] as $member){$at=self::timestamp($member['endsAt']??null);if($at!==null)$boundary($at);}
-   if($rule['mode']==='continuous'){if(($warning['source']??'')==='dwd'){$at=self::timestamp($warning['endsAt']??null);if($at!==null)$boundary($at);$warning['presentationEndsAt']=$warning['endsAt']??null;}return ['warning'=>$warning,'ledger'=>$ledger,'changed'=>$changed,'nextChangeAtMs'=>$nextChangeAtMs];}
+   if($rule['mode']==='continuous'){if(($warning['source']??'')==='dwd'){$at=self::timestamp($warning['endsAt']??null);if($at!==null)$boundary($at);$until=min($at??PHP_INT_MAX,$limit??PHP_INT_MAX);$warning['presentationEndsAt']=$limit===null?($warning['endsAt']??null):($until===PHP_INT_MAX?null:gmdate('Y-m-d\TH:i:s',intdiv($until,1000)).sprintf('.%03dZ',$until%1000));}return ['warning'=>$warning,'ledger'=>$ledger,'changed'=>$changed,'nextChangeAtMs'=>$nextChangeAtMs];}
    $id=(string)$warning['id'];$key=json_encode([$rule,(string)($warning['dwdPresentationRevision'] ?? 'legacy')],JSON_UNESCAPED_SLASHES);$stored=$ledger[$id] ?? null;$members=isset($warning['warnings'])?array_map(static fn($item)=>(string)$item['id'],$warning['warnings']):null;
    $prior=is_array($stored)&&($stored['key']??'')===$key&&is_array($stored['memberIds']??null)?$stored['memberIds']:[];$unseen=$members!==null&&(bool)array_diff($members,$prior);
    $reset=!is_array($stored)||($stored['key']??'')!==$key||!is_int($stored['startedAtMs']??null)||$unseen;$start=$reset?$nowMs:$stored['startedAtMs'];
    if($reset&&!$preview){$ledger[$id]=['key'=>$key,'startedAtMs'=>$start];if($members!==null)$ledger[$id]['memberIds']=array_values(array_unique([...$prior,...$members]));$changed=true;}
    $duration=$rule['durationSeconds']*1000;$age=max(0,$nowMs-$start);$period=$rule['intervalMinutes']*60000;$cycle=$rule['mode']==='interval'?intdiv($age,$period):0;$phase=$rule['mode']==='interval'?$age%$period:$age;
-   if($phase<$duration){$expires=self::timestamp($warning['endsAt']??null);$until=min($start+$cycle*$period+$duration,$expires??PHP_INT_MAX);$boundary($until);$warning['presentationEndsAt']=gmdate('Y-m-d\TH:i:s',intdiv($until,1000)).sprintf('.%03dZ',$until%1000);return ['warning'=>$warning,'ledger'=>$ledger,'changed'=>$changed,'nextChangeAtMs'=>$nextChangeAtMs];}
+   if($phase<$duration){$expires=self::timestamp($warning['endsAt']??null);$until=min($start+$cycle*$period+$duration,$expires??PHP_INT_MAX,$limit??PHP_INT_MAX);$boundary($until);$warning['presentationEndsAt']=gmdate('Y-m-d\TH:i:s',intdiv($until,1000)).sprintf('.%03dZ',$until%1000);return ['warning'=>$warning,'ledger'=>$ledger,'changed'=>$changed,'nextChangeAtMs'=>$nextChangeAtMs];}
    if($rule['mode']==='interval')$boundary($start+($cycle+1)*$period);
   }
   return ['warning'=>null,'ledger'=>$ledger,'changed'=>$changed,'nextChangeAtMs'=>$nextChangeAtMs];

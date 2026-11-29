@@ -1,6 +1,54 @@
 # DWD-Warnungen: Gemeindegenauigkeit, Freigabe und Einblendung
 
 Ab 3.48.0 verwenden Standalone, WordPress und TYPO3 dasselbe Verhalten.
+
+## Home Assistant und externe Automationen
+
+Ab Kiosky **3.55.0** und HACS-Integration **1.1.0** gibt es die Aktion
+**Kiosky: Höchste DWD-Warnung auslösen** mit Quellstandort, optionalen Ausspielzielen,
+Dauer pro Einblendung, Wiederholungsintervall und Gesamtlaufzeit.
+
+```yaml
+action: kiosky.trigger_dwd_warning
+data:
+  location_id: STANDORT_ID
+  targets:
+    - type: group
+      id: GRUPPEN_ID
+  mode: interval
+  duration_seconds: 30
+  interval_minutes: 5
+  total_duration_minutes: 60
+  min_severity: 1
+response_variable: dwd_result
+```
+
+Das zeigt die höchste derzeit gültige Warnung 30 Sekunden lang, alle fünf Minuten,
+höchstens eine Stunde ab Auslösung. Ohne `targets` gilt der Quellstandort. `once`
+zeigt einmalig, `continuous` durchgehend. Für ausschließlich Unwetter
+`min_severity: 3` setzen. Bei gleicher Warnstufe entscheidet frühester Beginn,
+dann die Kennung. Die Standort-ID ist nicht die DWD-WarnCellID.
+
+Keine gültige Warnung liefert `dwd_result.triggered: false`; ein Dienstfehler
+meldet einen Fehler und verändert keine laufende Warnung. Der bestehende
+Emergency-Sensor in Home Assistant zählt diese DWD-Ausspielung nicht mit.
+Die Aktion wählt beim Trigger eine Warnung und abonniert keine späteren Warnungen.
+Jeder erneute Aufruf beginnt bewusst einen neuen Durchlauf; nicht an jeden kurzen
+Status-Poll koppeln. Standort-Mindeststufe und Warnartfilter der Sammelübernahme
+werden wie bei der manuellen Einzelauswahl nicht übernommen; hierfür gilt die
+explizite Mindeststufe der Aktion.
+
+Die Gesamtlaufzeit umfasst Pausen und ist persistent an der individuellen
+Aktivierung gespeichert. Der erste spätere Playerkontakt oder ein Neustart
+verlängert sie nicht. Amtliche Daten bleiben unverändert; frühere Enden und
+bekannte Rücknahmen gelten immer. Der unten dokumentierte Hintergrundabgleich
+muss für Rücknahmen weiterhin laufen. Nach Ablauf greift die normale Prioritäts-
+und Inhaltsauswahl. API-Vertrag: [External Control API](external-api.md).
+
+Beim Rückrollen auf eine Version vor 3.55.0 wird diese zusätzliche Gesamtlaufzeit
+nicht ausgewertet. Zuerst die neue HA-Automation pausieren und betroffene aktive
+DWD-Ausspielungen im Backend beenden. Amtliche Gültigkeiten und die bisherigen
+Einmal-/Intervallregeln bleiben davon unabhängig.
 Unter **Presets & Warnhinweise → DWD** einen Standort mit amtlicher WarnCellID
 wählen. Die Kennung steht im Standortdialog; die Suche verwendet die offizielle
 DWD-Warngebietsliste. **806532023** bezeichnet die **Stadt Wetzlar**.

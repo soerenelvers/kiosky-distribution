@@ -15,6 +15,7 @@ require_once __DIR__.'/ContentHistory.php';
 require_once __DIR__.'/PlaybackProof.php';
 require_once __DIR__.'/PlayerHealth.php';
 require_once __DIR__.'/WarningPresentation.php';
+require_once __DIR__.'/DwdAutomation.php';
 require_once __DIR__.'/CustomerContent.php';
 require_once __DIR__.'/DisplaySimulation.php';
 require_once __DIR__.'/PublicationCheck.php';
@@ -90,7 +91,7 @@ final class Api
                 // fonts retain their existing native media/storage behavior.
                 $settings=preg_match('#^/api/settings/(?:features|events|public-calendar|menus|menu-share|player-health|player-rollout)$#D',$path)===1;
                 $session=preg_match('#^/api/auth/(?:me|setup-status|logout|password)$#D',$path)===1;
-                $mediaScope=$this->store->lightweight($runtime||$catalog||$settings||$session);
+                $mediaScope=$this->store->lightweight($runtime||$catalog||$settings||$session||$path==='/api/v1/dwd/trigger-highest');
             }
             if($path==='/api/content-transfer/migration/import'&&$method==='POST'&&($this->identity['role'] ?? '')==='admin')$migrationLock=SystemMigration::lock();
             if(preg_match('#^/api/customer-(portal|content)(/|$)#',$path)){if(str_starts_with($path,'/api/customer-content')&&!$this->canManageCustomerContent())throw new RuntimeException('Für Kundenfreigaben fehlen Verwaltungsrechte.',403);if(!$this->customerVault)throw new RuntimeException('Privater Kundenupload-Speicher ist nicht eingerichtet.',503);$customerLock=$this->customerVault->lock();if(str_starts_with($path,'/api/customer-portal'))$this->customerVault->rate((string)($this->identity['ipAddress']??'unknown'));}
@@ -1836,6 +1837,30 @@ final class Api
     /** @param array<string,mixed> $state @param array<string,mixed> $body @return array{0:int,1:array<string,mixed>,2:bool} */
     private function externalApi(array &$state, string $method, string $path, array $body): array
     {
+        if($path==='/api/v1/dwd/trigger-highest'&&$method==='POST'){
+            $this->license()->assertPath($state,'/api/dwd');
+            if(!$this->license()->allows($state,'operations','displays'))throw new RuntimeException('Das Warnmodul ist nicht freigegeben.',403);
+            if(!$this->dwd)throw new RuntimeException('Der DWD-Dienst ist nicht verfügbar.',503);
+            $input=DwdAutomation::input($body);$locationId=$input['locationId'];
+            $location=$this->required($this->active($state['locations']),$locationId,'Standort');$config=$state['dwd'][$locationId]??[];
+            if(($config['enabled']??true)===false)throw new RuntimeException('DWD ist für diesen Standort deaktiviert.',409);
+            $known=['global'];foreach(['locations'=>'location','groups'=>'group','matrices'=>'matrix','displays'=>'display'] as $collection=>$prefix)foreach($this->active($state[$collection]) as $item)$known[]=$prefix.':'.$item['id'];
+            $activation=['targets'=>$input['targets'],'presentation'=>$input['presentation']];WarningPresentation::activation($activation,$known,'validation');
+            $source=$this->dwdSnapshot((string)($location['warningAreaCode']??''),$locationId,$config);
+            $fresh=$this->store instanceof StateSnapshotReader?$this->store->snapshot():$state;
+            $freshLocation=$this->first($fresh['locations']??[],static fn($x)=>$x['id']===$locationId&&empty($x['deletedAt']));
+            if(!$this->license()->allows($fresh,'operations','displays'))throw new RuntimeException('Das Warnmodul ist nicht freigegeben.',403);
+            if(!$freshLocation||($freshLocation['warningAreaCode']??'')!==($location['warningAreaCode']??'')||DwdService::configurationKey($fresh['dwd'][$locationId]??[],$locationId)!==DwdService::configurationKey($config,$locationId))throw new RuntimeException('Die DWD-Einstellungen wurden geändert. Bitte erneut auslösen.',409);
+            $selected=DwdAutomation::highest($source,QualityClock::now(),$input['minSeverity']);
+            if(!$selected)return $this->ok(['triggered'=>false,'reason'=>'NO_ACTIVE_WARNING','warning'=>null,'playbackEndsAt'=>null]);
+            // The regular path rechecks scope/configuration and reuses the request-local snapshot.
+            $result=$this->route($state,'POST','/api/dwd/trigger/'.rawurlencode($locationId),array_replace($activation,['externalId'=>$selected['externalId']]),'');
+            $warning=$result[1]['warning'];$deadline=gmdate('Y-m-d\TH:i:s\Z',min(QualityClock::now()+$input['totalDurationMinutes']*60,strtotime($warning['endsAt'])));
+            $warning['document']['dwdActivation']['playbackEndsAt']=$deadline;
+            $warning=$this->saveRecord($state,'warnings',$warning,$warning['id']);
+            $this->audit($state,'external.dwd.triggered',(string)$warning['id']);
+            return $this->ok(['triggered'=>true,'warning'=>$warning,'playbackEndsAt'=>$deadline],true);
+        }
         if ($path === '/api/v1' && $method === 'GET') {
             return $this->ok(['name' => 'Kiosky External Control API', 'version' => '1.0.0', 'documentation' => 'docs/external-api.md', 'openapi' => 'docs/openapi.yaml']);
         }
