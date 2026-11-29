@@ -13,12 +13,19 @@ final class WarningPresentation
   return array_values(array_unique($values));
  }
  public static function activation(array $input,array $knownTargets,string $revision):array{
-  if(array_diff(array_keys($input),['externalId','externalIds','replaceGroupId','targets','presentation']))throw new \RuntimeException('Amtliche Warnungsdaten können nicht verändert werden.',422);
+  if(array_diff(array_keys($input),['externalId','externalIds','replaceGroupId','targets','presentation','totalDurationMinutes','maxPresentations']))throw new \RuntimeException('Amtliche Warnungsdaten können nicht verändert werden.',422);
   if(isset($input['replaceGroupId'])&&(!is_string($input['replaceGroupId'])||!preg_match('/^[a-f0-9-]{36}$/iD',$input['replaceGroupId'])))throw new \RuntimeException('Die gemeinsame Ausspielung ist ungültig.',422);
   $values=$input['targets']??null;
   if(!is_array($values)||!$values||count($values)>500||array_filter($values,static fn($value)=>!is_string($value)||!in_array($value,$knownTargets,true)))throw new \RuntimeException('Bitte gültige Displays, Gruppen oder Standorte auswählen.',422);
   if(empty($input['presentation']))throw new \RuntimeException('Bitte eine Anzeigeregel auswählen.',422);
-  return ['targets'=>array_values(array_unique($values)),'presentation'=>self::settings($input['presentation'],true),'revision'=>$revision];
+  $rule=self::settings($input['presentation'],true);
+  return array_replace(['targets'=>array_values(array_unique($values)),'presentation'=>$rule,'revision'=>$revision],self::limits($input,$rule));
+ }
+ public static function limits(array $input,array $rule):array{
+  $result=[];
+  if(array_key_exists('totalDurationMinutes',$input)){$total=$input['totalDurationMinutes'];if(!is_int($total)||$total<1||$total>10080)throw new \RuntimeException('Die Gesamtlaufzeit muss 1 bis 10080 Minuten betragen.',422);$result['totalDurationMinutes']=$total;$result['playbackEndsAt']=gmdate('Y-m-d\TH:i:s\Z',QualityClock::now()+$total*60);}
+  if(array_key_exists('maxPresentations',$input)){$max=$input['maxPresentations'];if(!is_int($max)||$max<1||$max>1000||$rule['mode']!=='interval')throw new \RuntimeException('Eine Begrenzung auf 1 bis 1000 Einblendungen ist nur bei Wiederholung möglich.',422);$result['maxPresentations']=$max;}
+  return $result;
  }
  public static function grouped(array $candidates):array{
   $groups=[];foreach($candidates as $warning){$id=$warning['document']['dwdActivation']['groupId']??null;if(($warning['source']??'')==='dwd'&&is_string($id))$groups[$id][]=$warning;}
@@ -41,11 +48,13 @@ final class WarningPresentation
    if($rule['mode']==='continuous'){if(($warning['source']??'')==='dwd'){$at=self::timestamp($warning['endsAt']??null);if($at!==null)$boundary($at);$until=min($at??PHP_INT_MAX,$limit??PHP_INT_MAX);$warning['presentationEndsAt']=$limit===null?($warning['endsAt']??null):($until===PHP_INT_MAX?null:gmdate('Y-m-d\TH:i:s',intdiv($until,1000)).sprintf('.%03dZ',$until%1000));}return ['warning'=>$warning,'ledger'=>$ledger,'changed'=>$changed,'nextChangeAtMs'=>$nextChangeAtMs];}
    $id=(string)$warning['id'];$key=json_encode([$rule,(string)($warning['dwdPresentationRevision'] ?? 'legacy')],JSON_UNESCAPED_SLASHES);$stored=$ledger[$id] ?? null;$members=isset($warning['warnings'])?array_map(static fn($item)=>(string)$item['id'],$warning['warnings']):null;
    $prior=is_array($stored)&&($stored['key']??'')===$key&&is_array($stored['memberIds']??null)?$stored['memberIds']:[];$unseen=$members!==null&&(bool)array_diff($members,$prior);
-   $reset=!is_array($stored)||($stored['key']??'')!==$key||!is_int($stored['startedAtMs']??null)||$unseen;$start=$reset?$nowMs:$stored['startedAtMs'];
-   if($reset&&!$preview){$ledger[$id]=['key'=>$key,'startedAtMs'=>$start];if($members!==null)$ledger[$id]['memberIds']=array_values(array_unique([...$prior,...$members]));$changed=true;}
+   $same=is_array($stored)&&($stored['key']??'')===$key;$count=$same?(int)($stored['shownCount']??0):0;$max=$warning['document']['dwdActivation']['maxPresentations']??null;
+   $reset=!is_array($stored)||!$same||!is_int($stored['startedAtMs']??null)||($unseen&&!(is_int($max)&&$count>=$max));$start=$reset?$nowMs:$stored['startedAtMs'];$last=$reset?-1:($stored['lastCycle']??-1);
+   if(is_int($max)&&$count>=$max&&($reset||$last<0))continue;
+   if($reset&&!$preview){$ledger[$id]=['key'=>$key,'startedAtMs'=>$start];if($members!==null)$ledger[$id]['memberIds']=array_values(array_unique([...$prior,...$members]));if(is_int($max)){$ledger[$id]['shownCount']=$count;$ledger[$id]['lastCycle']=-1;}$changed=true;}
    $duration=$rule['durationSeconds']*1000;$age=max(0,$nowMs-$start);$period=$rule['intervalMinutes']*60000;$cycle=$rule['mode']==='interval'?intdiv($age,$period):0;$phase=$rule['mode']==='interval'?$age%$period:$age;
-   if($phase<$duration){$expires=self::timestamp($warning['endsAt']??null);$until=min($start+$cycle*$period+$duration,$expires??PHP_INT_MAX,$limit??PHP_INT_MAX);$boundary($until);$warning['presentationEndsAt']=gmdate('Y-m-d\TH:i:s',intdiv($until,1000)).sprintf('.%03dZ',$until%1000);return ['warning'=>$warning,'ledger'=>$ledger,'changed'=>$changed,'nextChangeAtMs'=>$nextChangeAtMs];}
-   if($rule['mode']==='interval')$boundary($start+($cycle+1)*$period);
+   if($phase<$duration){if(is_int($max)&&$last!==$cycle){if($count>=$max)continue;if(!$preview){$ledger[$id]['shownCount']=$count+1;$ledger[$id]['lastCycle']=$cycle;$changed=true;}}$expires=self::timestamp($warning['endsAt']??null);$until=min($start+$cycle*$period+$duration,$expires??PHP_INT_MAX,$limit??PHP_INT_MAX);$boundary($until);$warning['presentationEndsAt']=gmdate('Y-m-d\TH:i:s',intdiv($until,1000)).sprintf('.%03dZ',$until%1000);return ['warning'=>$warning,'ledger'=>$ledger,'changed'=>$changed,'nextChangeAtMs'=>$nextChangeAtMs];}
+   if($rule['mode']==='interval'&&!(is_int($max)&&$count>=$max))$boundary($start+($cycle+1)*$period);
   }
   return ['warning'=>null,'ledger'=>$ledger,'changed'=>$changed,'nextChangeAtMs'=>$nextChangeAtMs];
  }

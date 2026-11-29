@@ -1,5 +1,5 @@
-## [3.55.0]
+## [3.56.0]
 
-- Neue authentifizierte External-Control-Aktion für Home Assistant: höchste aktuell gültige DWD-Warnung eines Standorts auswählen und gezielt ausspielen. Zukünftige/abgelaufene Warnungen bleiben unberücksichtigt; Gleichstände sind deterministisch.
-- Einblenddauer, einmalige/durchgehende/wiederholte Ausgabe, Wiederholungsintervall, Mindestwarnstufe und maximale Gesamtlaufzeit einstellbar. Gesamtlaufzeit bleibt über Neustarts und DWD-Abgleich erhalten und wird lokal im Player begrenzt.
-- Identisches Verhalten für Standalone, WordPress und TYPO3; keine Änderung an amtlichen Texten/Endzeiten, Standortvorgaben oder bestehenden Warnungsprioritäten. Keine passende Warnung ist ein expliziter erfolgreicher Leerlauf; Providerfehler erhalten bestehende Warnungen.
+- DWD-Auslöse-Dialog mit Ende nach Anzahl, nach Gesamtlaufzeit oder bei der zuerst erreichten Grenze. Amtliches Ende und bekannte Rücknahmen bleiben wirksam. Zähler gelten je Display bzw. gemeinsamer Ausgabe, überstehen Neustarts und zählen ausgefallene Intervalle nicht mit.
+- Externe DWD-Aktion unterstützt `selection: all` für alle aktuell gültigen Warnungen eines Standorts und `maxPresentations` für begrenzte Wiederholungen; mit Home Assistant ab Integrationsversion 1.2.0 steuerbar. Bestehende Aufrufe bleiben kompatibel.
+- Überarbeitete Sammelausgabe für Querformat, Hochformat, UHD und kleine Browser: Warnstufen-Badges, Gültigkeitsangaben, gemeinsame Gebietsüberschrift und einmalige identische Handlungshinweise. Individuelle amtliche Beschreibungen bleiben erhalten; sehr lange Texte sind bei kleinen Ansichten scrollbar statt bis zur Unlesbarkeit verkleinert.

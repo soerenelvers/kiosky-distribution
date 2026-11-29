@@ -138,6 +138,13 @@ Der Player wertet gültige externe Zuweisungen vor Zeitplänen und dem Standardk
 
 ### Höchste DWD-Warnung automatisch auswählen (ab 3.55.0)
 
+Ab **3.56.0** wählt `selection: "all"` bis zu 20 aktuell gültige Warnungen gemeinsam.
+Optional begrenzt `maxPresentations` im Intervallmodus die gestarteten Einblendungen
+pro Display auf 1–1000. Die Gesamtlaufzeit gilt zusätzlich, standardmäßig 60 Minuten.
+Eine Gruppe zählt als eine Ausgabe; ausgefallene Intervalle verbrauchen kein Budget.
+Bei erfolgreicher Sammelauslösung enthält die Antwort zusätzlich `warnings` und
+`groupId`. Bestehende Aufrufe ohne diese Parameter bleiben unverändert.
+
 `POST /api/v1/dwd/trigger-highest` mit eigenem Maschinenzugang:
 
 ```json

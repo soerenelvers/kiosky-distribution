@@ -2,6 +2,72 @@
 
 Ab 3.48.0 verwenden Standalone, WordPress und TYPO3 dasselbe Verhalten.
 
+## Ende nach Anzahl oder Gesamtlaufzeit (ab 3.56.0)
+
+Im Dialog **DWD-Warnungen auslösen → Wie oft und wie lange? → Ausspielung beenden**:
+
+- **Beim amtlichen Ende oder bei Rücknahme:** bisheriges Verhalten.
+- **Nach einer Anzahl von Einblendungen:** 1–1000 gestartete Einblendungen pro Display, nur im Wiederholungsmodus.
+- **Nach einer Gesamtlaufzeit:** 1–10080 Minuten ab ausdrücklichem Auslösen, einschließlich Pausen und vorgemerkter Zeit vor dem amtlichen Beginn.
+- **Nach Anzahl oder Gesamtlaufzeit:** die zuerst erreichte Grenze gilt.
+
+Beispiel: alle fünf Minuten für 30 Sekunden, höchstens dreimal. Ein Neustart
+verbraucht innerhalb desselben laufenden Fensters keine weitere Einblendung und
+setzt die Anzahl nicht zurück. Ausgefallene Intervalle und durch eine vorrangige
+Warnung verdeckte, noch nicht gestartete Fenster zählen nicht. Gezählt wird der
+erste berechtigte Player-State-Abruf innerhalb eines tatsächlichen Anzeigefensters,
+nicht eine physisch bestätigte Darstellung. Vorschauen und Schriftabrufe zählen nicht.
+Die letzte gestartete Einblendung erhält ihre volle Restdauer, begrenzt durch
+Gesamtlaufzeit, amtliche Gültigkeit und bekannte Rücknahme.
+
+Eine gemeinsam ausgespielte Warnungsgruppe zählt als **eine** Einblendung je
+Display. Entfernte/abgelaufene Mitglieder setzen den Zähler nicht zurück. Neue
+sichtbare Mitglieder erhalten nur dann ein neues Zeitfenster, wenn das Budget
+noch nicht ausgeschöpft ist. Ein ausdrücklich erneutes Auslösen startet wie bisher neu.
+Die Regeln bleiben beim Hintergrundabgleich und vollständigen Systemumzug erhalten.
+
+### Extern und mit Home Assistant
+
+Der bestehende Endpunkt `POST /api/v1/dwd/trigger-highest` unterstützt zusätzlich
+`selection: "all"` und `maxPresentations`. Ohne Auswahl bleibt `highest` der
+kompatible Standard. Die externe Gesamtlaufzeit bleibt standardmäßig 60 Minuten;
+bei Angabe von Anzahl und Zeit gilt auch hier die frühere Grenze.
+
+```yaml
+action: kiosky.trigger_dwd_warning
+data:
+  location_id: KIOSKY_STANDORT_ID
+  selection: all
+  mode: interval
+  duration_seconds: 30
+  interval_minutes: 5
+  max_presentations: 3
+  total_duration_minutes: 60
+```
+
+Die neuen Parameter benötigen Kiosky **3.56.0** und HACS-Integration **1.2.0**.
+Die Aktion heißt dort **DWD-Warnungen auslösen**; der technische Name bleibt gleich.
+Alle aktuell gültigen Warnungen oberhalb der Mindeststufe werden aus einem
+Snapshot ausgewählt und atomar als eine Ausgabe gespeichert, maximal 20. Es
+werden keine künftigen Meldungen automatisch hinzugefügt. API-Antworten mit
+`selection: all` enthalten zusätzlich `warnings` und `groupId`.
+
+### Gemeinsame Warnfolie und kleine Ansichten
+
+Warnungen erscheinen in einem gemeinsamen Raster mit Überschrift, Warnstufe und
+individueller Gültigkeit. Ein gemeinsames Gebiet wird nur einmal genannt.
+Wenn alle Meldungen denselben Handlungshinweis enthalten, steht dieser unverändert
+einmal unter den Karten; individuelle amtliche Beschreibungen bleiben in den Karten.
+Es erfolgt keine inhaltliche oder KI-basierte Umformulierung amtlicher Hinweise.
+Das Raster passt sich an Quer-/Hochformat und Anzahl an. Die Hauptschrift der Karten wird nicht
+unter 14 Pixel verkleinert; Metadaten verwenden mindestens 12 Pixel. Sehr lange Texte und besonders dichte Ansichten auf
+kleinen Smartphones bleiben scrollbar und per Tastatur zugänglich. Die Anzahl
+der gleichzeitig vollständig lesbaren Wörter bleibt durch die Bildschirmfläche begrenzt.
+
+Vor einem Rückrollen auf eine Version vor 3.56.0 betroffene begrenzte Ausgaben
+beenden: ältere Versionen berücksichtigen die Anzahlbegrenzung nicht. Die
+Gesamtlaufzeit wird erst ab 3.55.0 ausgewertet. Es ist keine SQL-Rückmigration nötig.
+
 ## Home Assistant und externe Automationen
 
 Ab Kiosky **3.55.0** und HACS-Integration **1.1.0** gibt es die Aktion

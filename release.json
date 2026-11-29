@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "source_commit": "db078fb0089d15a133855746d519949294b81c1d",
+  "source_commit": "095df3c12ec1618e2bfc7fbd27e91787022dbc7b",
   "product": "kiosky",
-  "version": "3.55.0",
-  "released_at": "2026-11-29T18:00:39.102Z",
+  "version": "3.56.0",
+  "released_at": "2026-11-29T20:08:09.560Z",
   "channel": "stable",
-  "release_notes": "## [3.55.0]\n\n- Neue authentifizierte External-Control-Aktion für Home Assistant: höchste aktuell gültige DWD-Warnung eines Standorts auswählen und gezielt ausspielen. Zukünftige/abgelaufene Warnungen bleiben unberücksichtigt; Gleichstände sind deterministisch.\n- Einblenddauer, einmalige/durchgehende/wiederholte Ausgabe, Wiederholungsintervall, Mindestwarnstufe und maximale Gesamtlaufzeit einstellbar. Gesamtlaufzeit bleibt über Neustarts und DWD-Abgleich erhalten und wird lokal im Player begrenzt.\n- Identisches Verhalten für Standalone, WordPress und TYPO3; keine Änderung an amtlichen Texten/Endzeiten, Standortvorgaben oder bestehenden Warnungsprioritäten. Keine passende Warnung ist ein expliziter erfolgreicher Leerlauf; Providerfehler erhalten bestehende Warnungen.",
-  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.55.0",
+  "release_notes": "## [3.56.0]\n\n- DWD-Auslöse-Dialog mit Ende nach Anzahl, nach Gesamtlaufzeit oder bei der zuerst erreichten Grenze. Amtliches Ende und bekannte Rücknahmen bleiben wirksam. Zähler gelten je Display bzw. gemeinsamer Ausgabe, überstehen Neustarts und zählen ausgefallene Intervalle nicht mit.\n- Externe DWD-Aktion unterstützt `selection: all` für alle aktuell gültigen Warnungen eines Standorts und `maxPresentations` für begrenzte Wiederholungen; mit Home Assistant ab Integrationsversion 1.2.0 steuerbar. Bestehende Aufrufe bleiben kompatibel.\n- Überarbeitete Sammelausgabe für Querformat, Hochformat, UHD und kleine Browser: Warnstufen-Badges, Gültigkeitsangaben, gemeinsame Gebietsüberschrift und einmalige identische Handlungshinweise. Individuelle amtliche Beschreibungen bleiben erhalten; sehr lange Texte sind bei kleinen Ansichten scrollbar statt bis zur Unlesbarkeit verkleinert.",
+  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.56.0",
   "minimum_requirements": {
     "node": "22.5",
     "php": "8.2",
@@ -14,34 +14,34 @@
     "typo3": "13.4"
   },
   "compatibility": {
-    "core_version": "3.55.0",
+    "core_version": "3.56.0",
     "api_version": "1",
-    "wordpress_plugin_version": "3.55.0",
-    "typo3_extension_version": "3.55.0"
+    "wordpress_plugin_version": "3.56.0",
+    "typo3_extension_version": "3.56.0"
   },
   "components": {
     "core": {
-      "version": "3.55.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.55.0.zip?ref=v3.55.0",
-      "sha256": "0cb103c3e518a0e3b504e886405f481f6cde1973143cad0bb948616bf301b703"
+      "version": "3.56.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.56.0.zip?ref=v3.56.0",
+      "sha256": "14329156503b6686696a66374313cbda72df52ffcc423d942cb4c8362bd1aef3"
     },
     "standalone": {
-      "version": "3.55.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.55.0.zip?ref=v3.55.0",
-      "sha256": "0cb103c3e518a0e3b504e886405f481f6cde1973143cad0bb948616bf301b703"
+      "version": "3.56.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.56.0.zip?ref=v3.56.0",
+      "sha256": "14329156503b6686696a66374313cbda72df52ffcc423d942cb4c8362bd1aef3"
     },
     "wordpress": {
-      "version": "3.55.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.55.0.zip?ref=v3.55.0",
-      "sha256": "7908078375f9121a67baa3069c40364f722c04e740d4602d2d29242a037fff11",
+      "version": "3.56.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.56.0.zip?ref=v3.56.0",
+      "sha256": "5b5eae5795550aa7824e4ee3a22fb8589a4b575ab411c5a37021ff5a4100a459",
       "requires_php": "8.1",
       "requires_wordpress": "6.6",
       "tested_up_to": "7.1"
     },
     "typo3": {
-      "version": "3.55.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.55.0.zip?ref=v3.55.0",
-      "sha256": "4348a1d78c578989aad3b1dc98fd5daa6aaed4f99b99ad670fff07f4b9af8a09",
+      "version": "3.56.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.56.0.zip?ref=v3.56.0",
+      "sha256": "9d35cc82e14fc589bb298ee054279c12bfa872f842de702517b555257bd51d21",
       "package": "casesound/kiosky",
       "requires_php": "8.2",
       "supported_typo3": [

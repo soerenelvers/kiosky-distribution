@@ -1081,26 +1081,33 @@ async function renderDisplayPlayer(slug) {
   let emergencyGroupIdentity='';
   const fitDwdWarningCards=overlay=>{
     for(const card of overlay.querySelectorAll('.emergency-warning-card')){
-      card.style.fontSize='';let high=parseFloat(getComputedStyle(card).fontSize)||24,low=6;
-      if(card.scrollHeight<=card.clientHeight+1&&card.scrollWidth<=card.clientWidth+1)continue;
-      for(let n=0;n<9;n++){const size=(low+high)/2;card.style.fontSize=size+'px';if(card.scrollHeight>card.clientHeight+1||card.scrollWidth>card.clientWidth+1)high=size;else low=size;}
+      card.style.fontSize='';let high=parseFloat(getComputedStyle(card).fontSize)||24,low=14;
+      const fits=()=>card.scrollHeight<=card.clientHeight+1&&card.scrollWidth<=card.clientWidth+1&&[...card.querySelectorAll('p')].every(p=>p.scrollHeight<=p.clientHeight+1&&p.scrollWidth<=p.clientWidth+1);
+      if(fits())continue;
+      for(let n=0;n<9;n++){const size=(low+high)/2;card.style.fontSize=size+'px';if(!fits())high=size;else low=size;}
       card.style.fontSize=low+'px';
     }
   };
   const applyEmergency=()=>{
     const original=playerState?.emergency,now=Date.now()+serverClockOffsetMs;
     const grouped=Array.isArray(original?.warnings),members=grouped?original.warnings.filter(item=>(!item.startsAt||Date.parse(item.startsAt)<=now)&&(!item.endsAt||Date.parse(item.endsAt)>now)):[];
-    const effective=grouped?(members.length?{...original,warnings:members,title:`${members.length} DWD-${members.length===1?'Warnung':'Warnungen'}`,severity:Math.max(...members.map(item=>Number(item.severity)||1)),document:{...(original.document||{}),layout:{elements:[]}}}:null):original;
+    const groupArea=members.length&&members[0].areaName&&members.every(item=>String(item.areaName||'').trim()===String(members[0].areaName).trim())?String(members[0].areaName).trim():'';
+    const effective=grouped?(members.length?{...original,warnings:members,title:`${members.length} DWD-${members.length===1?'Warnung':'Warnungen'}${groupArea?' · '+groupArea:''}`,severity:Math.max(...members.map(item=>Number(item.severity)||1)),document:{...(original.document||{}),layout:{elements:[]}}}:null):original;
     renderEmergency(effective);
     const overlay=document.querySelector('#player-emergency');if(!overlay)return;
     overlay.classList.toggle('has-dwd-warnings',Boolean(effective&&grouped));
     const identity=effective&&grouped?JSON.stringify([browserOrientation(),members]):'';
     if(identity===emergencyGroupIdentity)return;emergencyGroupIdentity=identity;
     overlay.querySelector('.emergency-warning-list')?.remove();
+    overlay.querySelector('.emergency-warning-common')?.remove();
     if(!identity)return;
-    const columns=browserOrientation()==='portrait'?1:members.length>6?3:2,rows=Math.ceil(members.length/columns);
+    const columns=browserOrientation()==='portrait'?(members.length>4?2:1):members.length>12?4:members.length>4?3:2,rows=Math.ceil(members.length/columns);
     overlay.style.setProperty('--dwd-warning-columns',columns);overlay.style.setProperty('--dwd-warning-rows',rows);
-    overlay.insertAdjacentHTML('beforeend',`<div class="emergency-warning-list">${members.map(item=>`<article class="emergency-warning-card" data-warning-id="${escapeHtml(item.id)}"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.areaName||'DWD')} · Stufe ${Number(item.severity)||1}</small><p>${escapeHtml(item.instructions||item.description||'')}</p></article>`).join('')}</div>`);
+    overlay.style.setProperty('--dwd-warning-font',Math.max(14,Math.min(56,overlay.clientHeight*.035/Math.sqrt(rows)))+'px');
+    const normalized=value=>String(value||'').trim().replace(/\s+/g,' '),firstInstructions=normalized(members[0]?.instructions),common=firstInstructions&&members.every(item=>normalized(item.instructions)===firstInstructions)?String(members[0].instructions).trim():'';
+    const area=normalized(members[0]?.areaName),sameArea=area&&members.every(item=>normalized(item.areaName)===area);
+    const validity=value=>{const time=Date.parse(value);return Number.isFinite(time)?new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(time):'';};
+    overlay.insertAdjacentHTML('beforeend',`<div class="emergency-warning-list" tabindex="0" aria-label="Alle gültigen Warnmeldungen">${members.map(item=>`<article class="emergency-warning-card" data-warning-id="${escapeHtml(item.id)}"><strong>${escapeHtml(item.title)}</strong><small><span class="dwd-severity-badge" data-severity="${Number(item.severity)||1}">Stufe ${Number(item.severity)||1}</span>${sameArea?'':' · '+escapeHtml(item.areaName||'DWD')}<span class="dwd-warning-validity">Gültig bis ${escapeHtml(validity(item.endsAt))}</span></small>${common?(item.description?`<p tabindex="0">${escapeHtml(item.description)}</p>`:''):`<p tabindex="0">${escapeHtml(item.instructions||item.description||'')}</p>`}</article>`).join('')}</div>${common?`<section class="emergency-warning-common" aria-label="Gemeinsame Handlungshinweise"><strong>Gemeinsame Handlungshinweise</strong><p tabindex="0">${escapeHtml(common)}</p></section>`:''}`);
     fitDwdWarningCards(overlay);
   };
 
@@ -7408,6 +7415,12 @@ function dwdTriggerTiming(){
   document.querySelector('#dwd-trigger-duration').hidden=mode==='continuous';document.querySelector('#dwd-trigger-interval-field').hidden=mode!=='interval';
   for(const id of ['dwd-trigger-minutes','dwd-trigger-seconds'])document.getElementById(id).disabled=dwdTriggerBusy||mode==='continuous';
   document.querySelector('#dwd-trigger-interval').disabled=dwdTriggerBusy||mode!=='interval';
+  const end=document.querySelector('#dwd-trigger-end-mode');
+  for(const option of end.options)option.disabled=mode!=='interval'&&['count','both'].includes(option.value);
+  if(mode!=='interval'&&['count','both'].includes(end.value))end.value=end.value==='both'?'minutes':'warning';
+  const count=['count','both'].includes(end.value),total=['minutes','both'].includes(end.value);
+  document.querySelector('#dwd-trigger-count-field').hidden=!count;document.querySelector('#dwd-trigger-total-field').hidden=!total;
+  document.querySelector('#dwd-trigger-count').disabled=dwdTriggerBusy||!count;document.querySelector('#dwd-trigger-total').disabled=dwdTriggerBusy||!total;
 }
 async function loadWarningTargetCatalog(){
   const isCurrent=beginCatalogLoad('warning-targets');
@@ -7441,6 +7454,10 @@ async function openDwdTrigger(warning,locationId){
     document.querySelector('#dwd-trigger-mode').value=presentation.mode;
     document.querySelector('#dwd-trigger-minutes').value=Math.floor(presentation.durationSeconds/60);document.querySelector('#dwd-trigger-seconds').value=presentation.durationSeconds%60;
     document.querySelector('#dwd-trigger-interval').value=presentation.intervalMinutes;
+    const hasCount=Number.isInteger(activation?.maxPresentations),hasTotal=Boolean(activation?.playbackEndsAt);
+    document.querySelector('#dwd-trigger-end-mode').value=hasCount&&hasTotal?'both':hasCount?'count':hasTotal?'minutes':'warning';
+    document.querySelector('#dwd-trigger-count').value=activation?.maxPresentations||3;
+    document.querySelector('#dwd-trigger-total').value=activation?.totalDurationMinutes||Math.max(1,Math.ceil((Date.parse(activation?.playbackEndsAt||'')-Date.now()-dwdPreviewClockOffset)/60000))||60;
     document.querySelector('#dwd-trigger-status').textContent='Diese Auswahl gilt nur für diese Warnung.';dwdTriggerTiming();
     const dialog=document.querySelector('#dwd-trigger-dialog');if(!dialog.open)dialog.showModal();
   }catch(error){showToast(error.message);}
@@ -7448,6 +7465,7 @@ async function openDwdTrigger(warning,locationId){
 document.querySelector('#dwd-overview-refresh').addEventListener('click',()=>loadDwdOverview(true));
 document.querySelector('#dwd-overview-location').addEventListener('change',()=>loadDwdOverview(true));
 document.querySelector('#dwd-trigger-mode').addEventListener('change',dwdTriggerTiming);
+document.querySelector('#dwd-trigger-end-mode').addEventListener('change',dwdTriggerTiming);
 document.querySelector('#dwd-trigger-select-all').addEventListener('click',()=>{if(dwdTriggerBusy)return;const inputs=[...document.querySelectorAll('#dwd-trigger-warning-options input')];inputs.forEach((input,index)=>{input.checked=index<20;});});
 document.querySelector('[data-dwd-dismiss]').addEventListener('click',()=>{if(!dwdTriggerBusy)document.querySelector('#dwd-trigger-dialog').close();});
 document.querySelector('#dwd-trigger-dialog').addEventListener('cancel',event=>{if(dwdTriggerBusy)event.preventDefault();});
@@ -7465,11 +7483,14 @@ document.querySelector('#dwd-trigger-form').addEventListener('submit',async even
   if(!externalIds.length||externalIds.length>20){status.textContent='Bitte eine bis zwanzig Warnungen auswählen.';return;}
   if(!targets.length){status.textContent='Bitte einen Standort oder mindestens ein Ziel auswählen.';return;}
   if(!Number.isInteger(durationSeconds)||durationSeconds<1||durationSeconds>86400||!Number.isInteger(intervalMinutes)||intervalMinutes<1||intervalMinutes>10080||mode==='interval'&&durationSeconds>intervalMinutes*60){status.textContent='Bitte eine gültige Anzeigedauer und ein passendes Wiederholungsintervall eingeben.';return;}
+  const endMode=document.querySelector('#dwd-trigger-end-mode').value,maxPresentations=Number(document.querySelector('#dwd-trigger-count').value),totalDurationMinutes=Number(document.querySelector('#dwd-trigger-total').value),limits={};
+  if(['count','both'].includes(endMode)){if(mode!=='interval'||!Number.isInteger(maxPresentations)||maxPresentations<1||maxPresentations>1000){status.textContent='Bitte 1 bis 1000 Einblendungen im Wiederholungsmodus wählen.';return;}limits.maxPresentations=maxPresentations;}
+  if(['minutes','both'].includes(endMode)){if(!Number.isInteger(totalDurationMinutes)||totalDurationMinutes<1||totalDurationMinutes>10080){status.textContent='Bitte eine Gesamtlaufzeit von 1 bis 10080 Minuten wählen.';return;}limits.totalDurationMinutes=totalDurationMinutes;}
   dwdTriggerBusy=true;const controls=[...event.currentTarget.querySelectorAll('button,input,select')];controls.forEach(control=>control.disabled=true);
   status.textContent='DWD prüft die Warnung. Anschließend wird nur die bestätigte Auswahl gestartet …';
   const selection={...dwdTriggerSelection};
   try{
-    const result=await apiRequest('/api/dwd/trigger/'+encodeURIComponent(selection.locationId),{method:'POST',body:JSON.stringify({externalIds,...(selection.replaceGroupId?{replaceGroupId:selection.replaceGroupId}:{}),targets,presentation:{mode,durationSeconds,intervalMinutes}})});
+    const result=await apiRequest('/api/dwd/trigger/'+encodeURIComponent(selection.locationId),{method:'POST',body:JSON.stringify({externalIds,...(selection.replaceGroupId?{replaceGroupId:selection.replaceGroupId}:{}),targets,presentation:{mode,durationSeconds,intervalMinutes},...limits})});
     const started=result.warnings||[result.warning],ids=new Set(started.map(item=>item.id));
     state.warnings=[...started,...(state.warnings||[]).filter(item=>!ids.has(item.id)).map(item=>selection.replaceGroupId&&item.document?.dwdActivation?.groupId===selection.replaceGroupId?{...item,status:'ended'}:item)];
     dwdPreviewWarnings=dwdPreviewWarnings.map(item=>{const saved=started.find(saved=>saved.externalId===item.externalId);return saved?{...item,...saved}:item;});

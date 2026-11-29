@@ -157,6 +157,7 @@ Voraussetzungen: **Home Assistant ab 2026.3.0**, HACS und **Kiosky ab 3.3.1**. D
 - Ressourcen-IDs über Diagnosesensoren für Automationen ablesen.
 - In Automationen Kanäle oder Slides zuweisen, Presets ausführen, Warnungen aktivieren/beenden und Zuweisungen entfernen.
 - Ab Kiosky 3.55.0 und HACS-Integration 1.1.0: **Höchste DWD-Warnung auslösen** mit Dauer, Wiederholungsintervall und Gesamtlaufzeit. [Beispiel](dwd-warnings.md#home-assistant-und-externe-automationen).
+- Ab Kiosky 3.56.0 und HACS-Integration 1.2.0: **DWD-Warnungen auslösen** mit Auswahl aller gültigen Warnungen als gemeinsame Ausgabe und optional begrenzter Anzahl von Einblendungen. Dieselben Abschlussregeln stehen im Backend-Dialog bereit.
 
 Die Kanalwahl zeigt die **direkte externe Zuweisung**, nicht den vollständigen effektiven Player-Zustand. `[Kiosky schedule]` entfernt die direkte externe Zuweisung dieses Ziels und erhält Warnungen. Eine weiterhin gültige Gruppenzuweisung kann ein einzelnes Display danach noch beeinflussen. Bei direkter Slide-Zuweisung ist der Kanalwahlzustand unbekannt.
 

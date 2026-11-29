@@ -43,6 +43,16 @@ paths:
                   description: Ohne Angabe gilt der Quellstandort.
                   items: { $ref: '#/components/schemas/Target' }
                 minSeverity: { type: integer, minimum: 1, maximum: 4, default: 1 }
+                selection:
+                  type: string
+                  enum: [highest, all]
+                  default: highest
+                  description: Ab 3.56.0. Alle wählt bis zu 20 derzeit gültige Warnungen als eine gemeinsame Ausgabe; angekündigte Warnungen werden nicht vorzeitig aktiviert.
+                maxPresentations:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000
+                  description: Ab 3.56.0, nur im Intervallmodus. Maximal gestartete Einblendungen je Display; ausgefallene Intervalle zählen nicht. Eine gemeinsame Warnungsgruppe zählt als eine Ausgabe. Gesamtlaufzeit gilt zusätzlich.
                 totalDurationMinutes:
                   type: integer
                   minimum: 1
@@ -68,6 +78,8 @@ paths:
                   triggered: { type: boolean }
                   reason: { type: string, enum: [NO_ACTIVE_WARNING] }
                   warning: { type: [object, 'null'], additionalProperties: true }
+                  warnings: { type: array, items: { type: object, additionalProperties: true }, description: Bei selection=all und erfolgreicher Aktivierung die ausgewählten Warnungen. }
+                  groupId: { type: [string, 'null'], description: Gemeinsame Ausgabe bei mehreren ausgewählten Warnungen. }
                   playbackEndsAt: { type: [string, 'null'], format: date-time }
         '401': { description: API-Schlüssel fehlt oder ist ungültig }
         '403': { description: Berechtigung oder Modulfreigabe fehlt }

@@ -1845,21 +1845,21 @@ final class Api
             $location=$this->required($this->active($state['locations']),$locationId,'Standort');$config=$state['dwd'][$locationId]??[];
             if(($config['enabled']??true)===false)throw new RuntimeException('DWD ist für diesen Standort deaktiviert.',409);
             $known=['global'];foreach(['locations'=>'location','groups'=>'group','matrices'=>'matrix','displays'=>'display'] as $collection=>$prefix)foreach($this->active($state[$collection]) as $item)$known[]=$prefix.':'.$item['id'];
-            $activation=['targets'=>$input['targets'],'presentation'=>$input['presentation']];WarningPresentation::activation($activation,$known,'validation');
+            $activation=array_intersect_key($input,array_flip(['targets','presentation','totalDurationMinutes','maxPresentations']));WarningPresentation::activation($activation,$known,'validation');
             $source=$this->dwdSnapshot((string)($location['warningAreaCode']??''),$locationId,$config);
             $fresh=$this->store instanceof StateSnapshotReader?$this->store->snapshot():$state;
             $freshLocation=$this->first($fresh['locations']??[],static fn($x)=>$x['id']===$locationId&&empty($x['deletedAt']));
             if(!$this->license()->allows($fresh,'operations','displays'))throw new RuntimeException('Das Warnmodul ist nicht freigegeben.',403);
             if(!$freshLocation||($freshLocation['warningAreaCode']??'')!==($location['warningAreaCode']??'')||DwdService::configurationKey($fresh['dwd'][$locationId]??[],$locationId)!==DwdService::configurationKey($config,$locationId))throw new RuntimeException('Die DWD-Einstellungen wurden geändert. Bitte erneut auslösen.',409);
-            $selected=DwdAutomation::highest($source,QualityClock::now(),$input['minSeverity']);
+            $eligible=DwdAutomation::current($source,QualityClock::now(),$input['minSeverity']);$selected=$input['selection']==='all'?$eligible:array_slice($eligible,0,1);
             if(!$selected)return $this->ok(['triggered'=>false,'reason'=>'NO_ACTIVE_WARNING','warning'=>null,'playbackEndsAt'=>null]);
+            if(count($selected)>20)throw new RuntimeException('Höchstens 20 Warnungen können gemeinsam ausgespielt werden. Bitte die Mindestwarnstufe einschränken.',422);
             // The regular path rechecks scope/configuration and reuses the request-local snapshot.
-            $result=$this->route($state,'POST','/api/dwd/trigger/'.rawurlencode($locationId),array_replace($activation,['externalId'=>$selected['externalId']]),'');
-            $warning=$result[1]['warning'];$deadline=gmdate('Y-m-d\TH:i:s\Z',min(QualityClock::now()+$input['totalDurationMinutes']*60,strtotime($warning['endsAt'])));
-            $warning['document']['dwdActivation']['playbackEndsAt']=$deadline;
-            $warning=$this->saveRecord($state,'warnings',$warning,$warning['id']);
-            $this->audit($state,'external.dwd.triggered',(string)$warning['id']);
-            return $this->ok(['triggered'=>true,'warning'=>$warning,'playbackEndsAt'=>$deadline],true);
+            $result=$this->route($state,'POST','/api/dwd/trigger/'.rawurlencode($locationId),array_replace($activation,['externalIds'=>array_column($selected,'externalId')]),'');
+            $deadline=gmdate('Y-m-d\TH:i:s\Z',min(QualityClock::now()+$input['totalDurationMinutes']*60,max(array_map(static fn($w)=>strtotime($w['endsAt']),$selected))));$warnings=[];
+            foreach($result[1]['warnings'] as $warning){$warning['document']['dwdActivation']['playbackEndsAt']=$deadline;$warnings[]=$this->saveRecord($state,'warnings',$warning,$warning['id']);}
+            $this->audit($state,'external.dwd.triggered',(string)$warnings[0]['id']);
+            return $this->ok(array_replace(['triggered'=>true,'warning'=>$warnings[0],'playbackEndsAt'=>$deadline],$input['selection']==='all'?['warnings'=>$warnings,'groupId'=>$result[1]['groupId']]:[]),true);
         }
         if ($path === '/api/v1' && $method === 'GET') {
             return $this->ok(['name' => 'Kiosky External Control API', 'version' => '1.0.0', 'documentation' => 'docs/external-api.md', 'openapi' => 'docs/openapi.yaml']);

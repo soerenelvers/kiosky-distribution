@@ -7,7 +7,7 @@ final class DwdAutomation
 {
     public static function input(array $input):array
     {
-        if(array_diff(array_keys($input),['locationId','targets','presentation','totalDurationMinutes','minSeverity']))throw new \RuntimeException('Unbekannter DWD-Parameter.',422);
+        if(array_diff(array_keys($input),['locationId','targets','presentation','totalDurationMinutes','minSeverity','maxPresentations','selection']))throw new \RuntimeException('Unbekannter DWD-Parameter.',422);
         $location=$input['locationId']??null;$total=$input['totalDurationMinutes']??60;$minimum=$input['minSeverity']??1;
         if(!is_string($location)||trim($location)===''||strlen($location)>100)throw new \RuntimeException('Bitte einen Standort wählen.',422);
         if(!is_int($total)||$total<1||$total>10080)throw new \RuntimeException('totalDurationMinutes muss zwischen 1 und 10080 Minuten liegen.',422);
@@ -21,13 +21,19 @@ final class DwdAutomation
         }
         if(array_key_exists('presentation',$input)&&(!is_array($input['presentation'])||array_diff(array_keys($input['presentation']),['mode','durationSeconds','intervalMinutes'])))throw new \RuntimeException('Ungültige DWD-Anzeigeregel.',422);
         $rule=array_replace(['mode'=>'once','durationSeconds'=>30,'intervalMinutes'=>10],$input['presentation']??[]);
-        return ['locationId'=>$location,'targets'=>array_values(array_unique($keys)),'presentation'=>WarningPresentation::settings($rule,true),'totalDurationMinutes'=>$total,'minSeverity'=>$minimum];
+        $presentation=WarningPresentation::settings($rule,true);WarningPresentation::limits(array_replace($input,['totalDurationMinutes'=>$total]),$presentation);
+        $selection=$input['selection']??'highest';if(!in_array($selection,['highest','all'],true))throw new \RuntimeException('selection muss highest oder all sein.',422);
+        return array_replace(['locationId'=>$location,'targets'=>array_values(array_unique($keys)),'presentation'=>$presentation,'totalDurationMinutes'=>$total,'minSeverity'=>$minimum,'selection'=>$selection],isset($input['maxPresentations'])?['maxPresentations'=>$input['maxPresentations']]:[]);
     }
 
     public static function highest(array $warnings,int $now,int $minimum=1):?array
     {
+        return self::current($warnings,$now,$minimum)[0]??null;
+    }
+    public static function current(array $warnings,int $now,int $minimum=1):array
+    {
         $eligible=array_values(array_filter($warnings,static fn($w)=>($w['severity']??0)>=$minimum&&strtotime((string)($w['startsAt']??''))!==false&&strtotime($w['startsAt'])<=$now&&strtotime((string)($w['endsAt']??''))>$now));
         usort($eligible,static fn($a,$b)=>$b['severity']<=>$a['severity']?:strtotime($a['startsAt'])<=>strtotime($b['startsAt'])?:strcmp((string)$a['externalId'],(string)$b['externalId']));
-        return $eligible[0]??null;
+        return $eligible;
     }
 }
