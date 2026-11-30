@@ -145,6 +145,21 @@ Eine Gruppe zählt als eine Ausgabe; ausgefallene Intervalle verbrauchen kein Bu
 Bei erfolgreicher Sammelauslösung enthält die Antwort zusätzlich `warnings` und
 `groupId`. Bestehende Aufrufe ohne diese Parameter bleiben unverändert.
 
+Ab **3.57.0** steuert optional `endMode` die Zusatzgrenzen:
+
+| Wert | Erlaubte Grenzen |
+| --- | --- |
+| `warning` | Keine Zusatzgrenze; Anzahl und Gesamtlaufzeit weglassen. |
+| `count` | `maxPresentations` erforderlich, nur Intervall; keine Gesamtlaufzeit. |
+| `minutes` | `totalDurationMinutes`, Standard 60; keine Anzahl. |
+| `both` | Anzahl erforderlich, nur Intervall; Gesamtlaufzeit Standard 60. |
+
+Widersprüche ergeben HTTP 422 vor dem Providerabruf. Ohne `endMode` gilt weiterhin
+60 Minuten plus optionale Anzahl. Ohne Zusatzzeitgrenze ist `playbackEndsAt` auch
+bei Erfolg `null`; amtliche Enden/Rücknahmen gelten immer. Companion **1.4.0**
+bietet alle Regeln in **DWD: aktuelle Warnungen ausspielen**.
+[Import und Bedienung](../integrations/companion/companion/HELP.md).
+
 `POST /api/v1/dwd/trigger-highest` mit eigenem Maschinenzugang:
 
 ```json
@@ -322,12 +337,12 @@ Beispiel für heute, 19:00 bis 20:30 Uhr in Deutschland:
   Stapelreihenfolge der Zeitplanung; PUT behält die bestehende Stapelposition.
   Jeder POST erzeugt einen neuen Eintrag. Zum Ändern die zurückgelieferte ID verwenden.
 
-In **Companion 4.1+/5**, Modul **1.3.0**, stehen „Zeitplanung: Slide zuweisen“,
+In **Companion 4.1+/5**, Modul **1.4.0**, stehen „Zeitplanung: Slide zuweisen“,
 „Zeitplanung: Kanal zuweisen“ und „Zeitplanung: Zeitzuweisung löschen“ bereit.
 Die Variable `last_schedule_id` enthält die zuletzt mit dieser Modulinstanz erzeugte ID
 (bis Modulneustart). Freie Zeit-/Datumsfelder unterstützen Companion-Variablen.
-Die Moduldatei aus `integrations/companion/releases/kiosky-control-1.3.0.tgz`
-importieren und an der bestehenden Verbindung Version 1.3.0 auswählen.
+Die Moduldatei aus `integrations/companion/releases/kiosky-control-1.4.0.tgz`
+importieren und an der bestehenden Verbindung Version 1.4.0 auswählen.
 Die bisherigen Aktionen „Slide anzeigen“/„Kanal anzeigen“ bleiben direkte Overrides.
 
 ### Preset-Zuspielungen ablösen (ab 3.22.4)

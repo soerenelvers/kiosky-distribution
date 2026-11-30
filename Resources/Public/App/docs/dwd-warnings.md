@@ -359,3 +359,14 @@ Beim Rückrollen auf 3.47.0 gelten wieder die Standortregeln und die bisherige
 Einzelwarnungs-Priorität; Gruppen und individuelle Regeln werden dort nicht
 ausgewertet. Vor einem Rollback aktive Ausgaben prüfen. Eine SQL-Rückmigration
 ist nicht erforderlich.
+
+## Companion 1.4.0 (Kiosky 3.57.0)
+
+Aktion **DWD: aktuelle Warnungen ausspielen**: alle aktuellen Warnungen oder höchste,
+Standort, mehrere Ziele, Mindeststufe, Dauer, Intervall und alle vier Abschlussregeln.
+Private Importmodule erhalten kein automatisches Katalogupdate: neues `.tgz`
+importieren und an der bestehenden Verbindung Version 1.4.0 auswählen.
+[Paket und Anleitung](../integrations/companion/companion/HELP.md).
+Die optionale API-Eigenschaft `endMode` erlaubt reine Anzahlbegrenzung oder amtliche
+Gültigkeit ohne zusätzliche 60-Minuten-Grenze. Alte API-Aufrufe und Home Assistant
+bleiben kompatibel. [API-Vertrag](external-api.md#sicherheitswarnungen).

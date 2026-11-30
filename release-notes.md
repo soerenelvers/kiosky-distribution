@@ -1,5 +1,5 @@
-## [3.56.0]
+## [3.57.0]
 
-- DWD-Auslöse-Dialog mit Ende nach Anzahl, nach Gesamtlaufzeit oder bei der zuerst erreichten Grenze. Amtliches Ende und bekannte Rücknahmen bleiben wirksam. Zähler gelten je Display bzw. gemeinsamer Ausgabe, überstehen Neustarts und zählen ausgefallene Intervalle nicht mit.
-- Externe DWD-Aktion unterstützt `selection: all` für alle aktuell gültigen Warnungen eines Standorts und `maxPresentations` für begrenzte Wiederholungen; mit Home Assistant ab Integrationsversion 1.2.0 steuerbar. Bestehende Aufrufe bleiben kompatibel.
-- Überarbeitete Sammelausgabe für Querformat, Hochformat, UHD und kleine Browser: Warnstufen-Badges, Gültigkeitsangaben, gemeinsame Gebietsüberschrift und einmalige identische Handlungshinweise. Individuelle amtliche Beschreibungen bleiben erhalten; sehr lange Texte sind bei kleinen Ansichten scrollbar statt bis zur Unlesbarkeit verkleinert.
+- Companion-Modul 1.4.0: aktuelle DWD-Warnungen gemeinsam oder höchste Warnung auslösen; Standort, mehrere Ziele, Mindestwarnstufe, Anzeigedauer, Wiederholungen und alle Abschlussregeln einstellbar. Standortbuttons und Ergebnisvariablen enthalten.
+- Externe DWD-API mit explizitem `endMode`: amtliches Ende, Anzahl, Gesamtlaufzeit oder beide Grenzen. Reine Anzahl-/Gültigkeitsregeln ohne versteckte Zeitgrenze; bisherige Aufrufe bleiben kompatibel. Identisch für Standalone, WordPress und TYPO3.
+- Companion-Importpaket mit gebündeltem SDK in regulären Tests auf Quellstand, Prüfsummen und tatsächliche IPC-Aktionsausführung geprüft. Keine neuen Abhängigkeiten.

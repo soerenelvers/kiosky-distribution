@@ -24,8 +24,8 @@ paths:
   /dwd/trigger-highest:
     post:
       tags: [Emergencies]
-      summary: Höchste aktuell gültige DWD-Warnung eines Standorts ausspielen
-      description: Ab 3.55.0. Genau eine Warnung nach Stufe, Beginn und Kennung. Keine passende Warnung ist ein erfolgreicher Leerlauf. Jeder erneute Aufruf startet bewusst neu.
+      summary: Aktuelle DWD-Warnungen eines Standorts ausspielen
+      description: Ab 3.55.0 höchste Warnung, ab 3.56.0 optional alle aktuellen Warnungen. Keine passende Warnung ist ein erfolgreicher Leerlauf. Jeder erneute Aufruf startet bewusst neu.
       requestBody:
         required: true
         content:
@@ -48,6 +48,10 @@ paths:
                   enum: [highest, all]
                   default: highest
                   description: Ab 3.56.0. Alle wählt bis zu 20 derzeit gültige Warnungen als eine gemeinsame Ausgabe; angekündigte Warnungen werden nicht vorzeitig aktiviert.
+                endMode:
+                  type: string
+                  enum: [warning, count, minutes, both]
+                  description: Ab 3.57.0. warning verbietet Zusatzgrenzen; count erfordert Anzahl und Intervall und verbietet Gesamtlaufzeit; minutes verbietet Anzahl; both erfordert Anzahl und Intervall. Ohne Angabe weiterhin 60 Minuten plus optionale Anzahl. Widersprüche ergeben 422.
                 maxPresentations:
                   type: integer
                   minimum: 1
@@ -58,7 +62,7 @@ paths:
                   minimum: 1
                   maximum: 10080
                   default: 60
-                  description: Gesamtlaufzeit einschließlich Pausen ab Trigger. Früherer amtlicher Ablauf oder bekannte Rücknahme beendet die Ausgabe.
+                  description: Mit endMode=minutes/both oder ohne endMode; Standard 60. Bei warning/count unzulässig. Gesamtlaufzeit einschließlich Pausen ab Trigger. Früherer amtlicher Ablauf oder bekannte Rücknahme beendet die Ausgabe.
                 presentation:
                   type: object
                   additionalProperties: false
@@ -80,7 +84,7 @@ paths:
                   warning: { type: [object, 'null'], additionalProperties: true }
                   warnings: { type: array, items: { type: object, additionalProperties: true }, description: Bei selection=all und erfolgreicher Aktivierung die ausgewählten Warnungen. }
                   groupId: { type: [string, 'null'], description: Gemeinsame Ausgabe bei mehreren ausgewählten Warnungen. }
-                  playbackEndsAt: { type: [string, 'null'], format: date-time }
+                  playbackEndsAt: { type: [string, 'null'], format: date-time, description: Zusatzzeitgrenze; ohne Zusatzzeitgrenze auch bei Erfolg null. }
         '401': { description: API-Schlüssel fehlt oder ist ungültig }
         '403': { description: Berechtigung oder Modulfreigabe fehlt }
         '404': { description: Standort fehlt }

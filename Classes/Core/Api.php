@@ -1856,8 +1856,8 @@ final class Api
             if(count($selected)>20)throw new RuntimeException('Höchstens 20 Warnungen können gemeinsam ausgespielt werden. Bitte die Mindestwarnstufe einschränken.',422);
             // The regular path rechecks scope/configuration and reuses the request-local snapshot.
             $result=$this->route($state,'POST','/api/dwd/trigger/'.rawurlencode($locationId),array_replace($activation,['externalIds'=>array_column($selected,'externalId')]),'');
-            $deadline=gmdate('Y-m-d\TH:i:s\Z',min(QualityClock::now()+$input['totalDurationMinutes']*60,max(array_map(static fn($w)=>strtotime($w['endsAt']),$selected))));$warnings=[];
-            foreach($result[1]['warnings'] as $warning){$warning['document']['dwdActivation']['playbackEndsAt']=$deadline;$warnings[]=$this->saveRecord($state,'warnings',$warning,$warning['id']);}
+            $deadline=isset($input['totalDurationMinutes'])?gmdate('Y-m-d\TH:i:s\Z',min(QualityClock::now()+$input['totalDurationMinutes']*60,max(array_map(static fn($w)=>strtotime($w['endsAt']),$selected)))):null;$warnings=[];
+            foreach($result[1]['warnings'] as $warning){if($deadline!==null)$warning['document']['dwdActivation']['playbackEndsAt']=$deadline;$warnings[]=$this->saveRecord($state,'warnings',$warning,$warning['id']);}
             $this->audit($state,'external.dwd.triggered',(string)$warnings[0]['id']);
             return $this->ok(array_replace(['triggered'=>true,'warning'=>$warnings[0],'playbackEndsAt'=>$deadline],$input['selection']==='all'?['warnings'=>$warnings,'groupId'=>$result[1]['groupId']]:[]),true);
         }
