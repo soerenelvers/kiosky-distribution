@@ -97,3 +97,25 @@ Direkte Videos liefern ihre Quelldauer über Browser-Metadaten. Bei YouTube die
 Quelldauer zunächst manuell eintragen; Grenzen gelten dort in ganzen Sekunden.
 Einbettung und Erreichbarkeit bleiben vom Anbieter abhängig. Das Kalenderbild
 bleibt separat erhalten. Schieberegler sind auch per Tastatur und Touch bedienbar.
+
+## Vimeo-Links (ab 3.59.0)
+
+Normale Links wie `https://vimeo.com/123456789` und
+`https://player.vimeo.com/video/123456789` werden eingebettet. Gültige nicht
+gelistete Freigaben mit einem Hash im Link beziehungsweise `h`-Parameter werden
+übernommen; Profil-, Kanal- und Übersichtsseiten sind keine Videoquellen.
+
+Im Veranstaltungseditor liefert der eingebettete Vimeo-Player die Quelldauer,
+sofern der Anbieter antwortet. Die Start-/Endregler, Vorschau und automatische
+Werbelaufzeit verwenden denselben Ausschnitt wie bei direkten Videos. Bereits
+gespeicherte oder manuell eingetragene Quelldauern bleiben erhalten, da Vimeo
+vor dem ersten Abspielen gerundete Werte melden kann. Bei fehlender Antwort
+bleibt die manuelle Dauereingabe verfügbar. Vimeo unterstützt auch Bruchteile
+von Sekunden. Die Datei selbst wird nicht geändert.
+
+Das Video muss erreichbar und zur Einbettung auf eurer Domain freigegeben sein.
+Passwortschutz, private Kontofreigaben oder Anbieterbeschränkungen werden nicht
+umgangen. Vimeo-Inhalte benötigen eine Onlineverbindung. Der Player lädt kein
+zusätzliches SDK; Nachrichten werden auf Vimeo-Origin, konkretes Framefenster
+und erwartete Antworten geprüft. Öffentliche Kalender geben das Werbevideo nicht
+als zusätzliche Veranstaltungseigenschaft aus.
