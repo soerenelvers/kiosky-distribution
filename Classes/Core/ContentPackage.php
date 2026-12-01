@@ -167,15 +167,15 @@ final class ContentPackage
             if ($kind && !isset(($kind==='mediaAssets'?$assets:$ids[$kind])[$value])) throw new RuntimeException('Das Inhaltspaket enthält einen fehlenden Inhaltsverweis.',422);
             if (str_starts_with($value,'kiosky-asset:') && !isset($assets[substr($value,13)])) throw new RuntimeException('Im Inhaltspaket fehlt eine Mediendatei.',422);
         });
-        $expand=function(mixed $value) use(&$expand,$assets): mixed {
+        $expand=function(mixed $value,bool $preserveVideoTrim=false) use(&$expand,$assets): mixed {
             if (!is_array($value)) return is_string($value)&&str_starts_with($value,'kiosky-asset:')?$assets[substr($value,13)]['src']:$value;
-            foreach ($value as &$entry) $entry=$expand($entry);
+            foreach ($value as $key=>&$entry) $entry=$expand($entry,$key==='advertisingVideo');
             unset($entry);
             $asset=$assets[$value['mediaAssetId']??'']??null;
             if (!empty($asset['external'])) {
                 unset($value['mediaAssetId']);
                 $value[array_key_exists('imageSrc',$value)?'imageSrc':'src']=$asset['src'];
-                if (($asset['type']??'')==='video') {
+                if (($asset['type']??'')==='video'&&!$preserveVideoTrim&&($value['eventVideoTrim']??false)!==true) {
                     $value['trimStart']=$asset['metadata']['trimStart']??0;
                     unset($value['trimEnd']);
                     if (isset($asset['metadata']['trimEnd'])) $value['trimEnd']=$asset['metadata']['trimEnd'];

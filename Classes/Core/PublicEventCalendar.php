@@ -86,6 +86,7 @@ final class PublicEventCalendar
                 'imageUrl'=>$image,'imageEdit'=>$ownImage?EventImageEdit::normalize($event['imageEdit'] ?? null):null,
                 'externalNumber'=>self::text($event['externalNumber'] ?? '',100),
                 'status' => $status ?: 'published',
+                'rescheduledAt'=>self::dateTime($event['rescheduledAt'] ?? null,$date),
                 'remainingTickets' => self::text($event['remainingTickets'] ?? '', 200),
                 'ticketUrl' => self::safeUrl($event['ticketUrl'] ?? null),
                 'ticketLinks' => !empty($event['ticketLinks'])?TicketLinks::links($event):null,
@@ -100,7 +101,7 @@ final class PublicEventCalendar
         $fields=['showTime'=>['start'],'showEndTime'=>['end'],'showAdmission'=>['admission'],'showBreak'=>['breakStart','breakEnd'],'showSetupTime'=>['setup'],'showBoxOffice'=>['boxOfficeAvailable','boxOfficeOpenAt'],'showImage'=>['imageUrl','imageEdit'],'showSubtitle'=>['subtitle'],'showDescription'=>['description'],'showPublicNotes'=>['publicNotes'],'showEventNumber'=>['externalNumber'],'showLocation'=>['venue','room'],'showCategory'=>['eventType'],'showOrganizer'=>['organizer'],'showTickets'=>['ticketUrl','ticketLinks'],'showRemainingTickets'=>['remainingTickets'],'showStatus'=>['status']];
         foreach($events as &$event){
             if(($event['status'] ?? '')==='cancelled')unset($event['ticketUrl'],$event['ticketLinks']);
-            foreach($fields as $key=>$names)if(!$settings[$key]&&!($key==='showStatus'&&($event['status'] ?? '')==='cancelled'))foreach($names as $name)unset($event[$name]);
+            foreach($fields as $key=>$names)if(!$settings[$key]&&!($key==='showStatus'&&in_array(($event['status'] ?? ''),['cancelled','postponed'],true)))foreach($names as $name)unset($event[$name]);
             if(!$settings['showTime'])unset($event['end']);
         }unset($event);
         return $events;

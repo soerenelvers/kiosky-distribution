@@ -161,6 +161,7 @@ final class AdvertisingService
             $elements=self::elements($document['responsiveLayouts'][$orientation] ?? $document['elements'] ?? [],$settings,$fallback,!empty($event['imageUrl'])||!empty($video));
             $elements=AdvertisingVideo::elements($elements,$video,$event['imageUrl']??null);
             if(($event['status'] ?? '')==='cancelled'&&!array_filter($elements,static fn(array $e):bool=>($e['type'] ?? '')==='event-stamp'&&($e['stampCondition'] ?? '')==='cancelled'))$elements[]=['id'=>'advertising-cancelled','type'=>'event-stamp','text'=>'ABGESAGT','stampCondition'=>'cancelled','x'=>10,'y'=>12,'width'=>80,'height'=>14,'fontSize'=>64,'color'=>'#c52828','background'=>'transparent','rotation'=>-8,'fontWeight'=>800,'align'=>'center'];
+            if(($event['status'] ?? '')==='postponed'&&!array_filter($elements,static fn(array $e):bool=>($e['type'] ?? '')==='event-stamp'&&($e['stampCondition'] ?? '')==='postponed'))$elements[]=['id'=>'advertising-postponed','type'=>'event-stamp','text'=>'VERLEGT AUF {{rescheduledAt}}','stampCondition'=>'postponed','x'=>10,'y'=>12,'width'=>80,'height'=>14,'fontSize'=>48,'color'=>'#c52828','background'=>'transparent','rotation'=>-8,'fontWeight'=>800,'align'=>'center'];
             $document=array_replace($document,['elements'=>$elements,'responsiveLayouts'=>[$orientation=>$elements],'designOrientation'=>$orientation,'orientation'=>$orientation,'type'=>'event','width'=>$orientation==='portrait'?1080:1920,'height'=>$orientation==='portrait'?1920:1080]);
             $document['advertisingConfigHash']=hash('sha256',json_encode($document,JSON_THROW_ON_ERROR));
             $date=self::overviewDay($event['date'] ?? '');$boundary=self::overviewInstant($event['eventEnd'] ?? '',$date) ?? self::overviewInstant($event['eventStart'] ?? '',$date);
@@ -212,7 +213,7 @@ final class AdvertisingService
             }
             usort($rows,static fn(array $a,array $b):int=>$a['order']<=>$b['order'] ?: strcmp((string)$a['event']['id'],(string)$b['event']['id']));
             return array_map(static function(array $row):array{
-                $event=$row['event'];$out=array_intersect_key($event,array_flip(['id','title','subtitle','date','eventStart','admissionStart','imageUrl','imageEdit','ticketUrl','remainingTickets','status']));$providers=count(TicketLinks::links($event));if($providers>1)$out['ticketProviderCount']=$providers;$date=self::overviewDay($event['date'] ?? '');if($date!=='')$out['date']=$date;
+                $event=$row['event'];$out=array_intersect_key($event,array_flip(['id','title','subtitle','date','eventStart','admissionStart','rescheduledAt','imageUrl','imageEdit','ticketUrl','remainingTickets','status']));$providers=count(TicketLinks::links($event));if($providers>1)$out['ticketProviderCount']=$providers;$date=self::overviewDay($event['date'] ?? '');if($date!=='')$out['date']=$date;
                 foreach(['eventStart','admissionStart'] as $key){$time=self::overviewInstant($event[$key] ?? '',$date);if($time!==null)$out[$key]=gmdate('Y-m-d\TH:i:s\Z',$time);}return $out;
             },array_slice($rows,0,50));
         };

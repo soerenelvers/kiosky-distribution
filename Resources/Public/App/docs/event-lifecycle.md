@@ -5,6 +5,7 @@
 | Entwurf | Vollständig bearbeitbar | Unsichtbar |
 | Veröffentlicht | Vollständig bearbeitbar | Sichtbar, bestehende Feld-/Typ-/Standortfreigaben gelten zusätzlich |
 | Abgesagt | Vollständig bearbeitbar | Sichtbar mit Status „Abgesagt“; virtuelle Werbung erhält einen Stempel, öffentliche Kalender verbergen den Ticket-Link. Die Absagekennzeichnung bleibt auch bei ausgeschalteter allgemeiner Statusanzeige sichtbar |
+| Verlegt (ab 3.58.0) | „Verlegt auf“ mit neuem Datum und Beginn erforderlich | Sichtbar und nach dem neuen Termin sortiert; Kalender und automatische Werbung zeigen „Verlegt“ |
 | Archiviert | Bleibt in der Liste; bearbeitbar und als Vorlage/Kopie nutzbar | Unsichtbar |
 | Gelöscht | Nur Name, Datum, Kennung/Herkunft und technische Zeitstempel; schreibgeschützt | Unsichtbar |
 
@@ -56,3 +57,43 @@ ausgeblendet. Für ausschließlich Entwürfe und Veröffentlichte „Abgesagt“
 gewählten Status. Ohne Auswahl ist die Ergebnisliste leer. Suche, Herkunftsfilter
 und Sortierung gelten weiterhin zusätzlich. Auch außerhalb des Filters ausgewählte
 Veranstaltungen werden im Auswahlhinweis kenntlich gemacht.
+
+## Veranstaltung verlegen (ab 3.58.0)
+
+In der Programmverwaltung eine bestehende Veranstaltung öffnen, Status **Verlegt**
+wählen und **Verlegt auf** mit Datum und Uhrzeit (Europe/Berlin) ausfüllen.
+Der neue Termin ersetzt Datum und Beginn. Einlass, Ende, Pause, Aufbau und
+Abendkassenbeginn werden um denselben Zeitabstand verschoben; wiederholtes
+Speichern verschiebt nichts erneut. Bestehende getrennte Ablaufpunkte und
+Display-Zeitzuweisungen bleiben unverändert und müssen bei Bedarf angepasst werden.
+Bei importierten Veranstaltungen werden die geänderten Felder vor Überschreiben
+durch den nächsten Import geschützt. Nach Ablauf des neuen Endes wird archiviert.
+
+In Slides und Vorlagen stehen **Verlegt auf**, **Verlegt auf: Datum** und
+**Verlegt auf: Uhrzeit** zur Auswahl. Stempeltext zum Beispiel:
+`VERLEGT AUF {{rescheduledDate}} · {{rescheduledTime}}`.
+Sichtbarkeitsbedingung **Veranstaltung verlegt** blendet den Stempel nur bei diesem
+Status ein. Automatische Veranstaltungswerbung erhält ohne eigenen passenden
+Stempel eine Verlegt-Kennzeichnung. Kalender behalten die Kennzeichnung auch bei
+abgeschalteter allgemeiner Statusanzeige. Entwürfe bleiben weiterhin unsichtbar.
+
+Neue SQLite-Spalte `rescheduled_at`; die CMS verwenden ihre vorhandene Zustandsablage.
+Vollständige Systemumzüge erhalten den Termin. Kopien/Vorlagen beginnen weiterhin
+als Entwurf und übernehmen die aktuellen Veranstaltungszeiten ohne Verlegt-Status.
+Vor einem Rückrollen auf eine ältere Version verlegte Veranstaltungen prüfen:
+ältere Statusselektoren kennen `postponed` nicht und können sie ausblenden.
+
+## Videoausschnitt für Veranstaltungswerbung (ab 3.58.0)
+
+Unter **Werbevideo** ein Video hochladen/auswählen oder einen Link eintragen.
+Anschließend unter **Videoausschnitt** den Start und das Ende mit den beiden
+Schiebereglern oder als Sekundenwerte setzen. **Ausschnitt abspielen** prüft die
+Auswahl, **Gesamtes Video** setzt sie zurück. Mit der Veranstaltung speichern.
+Die Quelle bleibt unverändert; jede Veranstaltung hat ihren eigenen Ausschnitt.
+Die automatische Werbung verwendet nur diesen Ausschnitt und dessen Länge als
+Slide-Laufzeit. Globale Medienausschnitte anderer Slides werden nicht verändert.
+
+Direkte Videos liefern ihre Quelldauer über Browser-Metadaten. Bei YouTube die
+Quelldauer zunächst manuell eintragen; Grenzen gelten dort in ganzen Sekunden.
+Einbettung und Erreichbarkeit bleiben vom Anbieter abhängig. Das Kalenderbild
+bleibt separat erhalten. Schieberegler sind auch per Tastatur und Touch bedienbar.

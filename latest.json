@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "source_commit": "483ce0d33fc18552ec2177861919bc47f69d2ac0",
+  "source_commit": "fa477441e79882e4a57f5ca712e8e6ab51572aaf",
   "product": "kiosky",
-  "version": "3.57.0",
-  "released_at": "2026-11-30T00:30:26.128Z",
+  "version": "3.58.0",
+  "released_at": "2026-12-01T14:57:00.996Z",
   "channel": "stable",
-  "release_notes": "## [3.57.0]\n\n- Companion-Modul 1.4.0: aktuelle DWD-Warnungen gemeinsam oder höchste Warnung auslösen; Standort, mehrere Ziele, Mindestwarnstufe, Anzeigedauer, Wiederholungen und alle Abschlussregeln einstellbar. Standortbuttons und Ergebnisvariablen enthalten.\n- Externe DWD-API mit explizitem `endMode`: amtliches Ende, Anzahl, Gesamtlaufzeit oder beide Grenzen. Reine Anzahl-/Gültigkeitsregeln ohne versteckte Zeitgrenze; bisherige Aufrufe bleiben kompatibel. Identisch für Standalone, WordPress und TYPO3.\n- Companion-Importpaket mit gebündeltem SDK in regulären Tests auf Quellstand, Prüfsummen und tatsächliche IPC-Aktionsausführung geprüft. Keine neuen Abhängigkeiten.",
-  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.57.0",
+  "release_notes": "## [3.58.0]\n\n- Veranstaltungsvideos mit Start-/End-Schiebereglern, genauer Sekundenangabe, Ausschnittvorschau und Zurücksetzen. Die Werbung übernimmt die Ausschnittlänge; eigene Ausschnitte bleiben unabhängig von globalen Mediathek-Einstellungen. Direkte Dateien und YouTube-Links in allen drei Varianten.\n\n- Veranstaltungsstatus „Verlegt“ mit erforderlichem neuen Datum und Beginn. Kalender, Werbung, Event-Auswahl und Übersichten verwenden den neuen Termin; relative Veranstaltungszeiten bleiben erhalten und die Archivierung richtet sich nach dem neuen Ende.\n- Neue Event-Felder „Verlegt auf“, Datum und Uhrzeit für Slides und Vorlagen; Stempelbedingung „Veranstaltung verlegt“, automatische Werbekennzeichnung und öffentliche Kalenderkennzeichnung. Gemeinsame Umsetzung für Standalone, WordPress und TYPO3.\n- Verlegungen bleiben bei weiterem Bearbeiten und Systemumzügen erhalten; importierte Zeiten werden geschützt. Separate Ablauf- und Zeitplaneinträge bleiben unverändert.",
+  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.58.0",
   "minimum_requirements": {
     "node": "22.5",
     "php": "8.2",
@@ -14,34 +14,34 @@
     "typo3": "13.4"
   },
   "compatibility": {
-    "core_version": "3.57.0",
+    "core_version": "3.58.0",
     "api_version": "1",
-    "wordpress_plugin_version": "3.57.0",
-    "typo3_extension_version": "3.57.0"
+    "wordpress_plugin_version": "3.58.0",
+    "typo3_extension_version": "3.58.0"
   },
   "components": {
     "core": {
-      "version": "3.57.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.57.0.zip?ref=v3.57.0",
-      "sha256": "8900d94b60a73ad2c98eed90276da1ff7c046c64bce23e980e27c73587be838c"
+      "version": "3.58.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.58.0.zip?ref=v3.58.0",
+      "sha256": "fcab063ee3aad8a58058fc1a4eedb39ce60a3738b290ba8704f6cd26c326c4cd"
     },
     "standalone": {
-      "version": "3.57.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.57.0.zip?ref=v3.57.0",
-      "sha256": "8900d94b60a73ad2c98eed90276da1ff7c046c64bce23e980e27c73587be838c"
+      "version": "3.58.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.58.0.zip?ref=v3.58.0",
+      "sha256": "fcab063ee3aad8a58058fc1a4eedb39ce60a3738b290ba8704f6cd26c326c4cd"
     },
     "wordpress": {
-      "version": "3.57.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.57.0.zip?ref=v3.57.0",
-      "sha256": "ff36e95d8dac92f6ffdaf9ab638290336694424d06ac040e0df19b69fcac769f",
+      "version": "3.58.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.58.0.zip?ref=v3.58.0",
+      "sha256": "4b45237463be7144d47a99aaf970bb9bc5b63c237e74a7e0c6a74ca539d4728b",
       "requires_php": "8.1",
       "requires_wordpress": "6.6",
       "tested_up_to": "7.1"
     },
     "typo3": {
-      "version": "3.57.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.57.0.zip?ref=v3.57.0",
-      "sha256": "1001e7cf09ad97f88ad831391bb2a22125f373f9b63f5a4f0dba013bf34e9cd9",
+      "version": "3.58.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.58.0.zip?ref=v3.58.0",
+      "sha256": "e0f3d1b4373b70c312c5514061f9e74f20d9bc1195eccdcfb4881db7d1baf0f6",
       "package": "casesound/kiosky",
       "requires_php": "8.2",
       "supported_typo3": [

@@ -106,15 +106,15 @@ final class CmsMediaStateStore implements StateStore, StateSnapshotReader, Playe
         finally { $this->readingMigration = false; }
     }
 
-    private function hydrate(mixed $value, array $assets): mixed
+    private function hydrate(mixed $value, array $assets,bool $preserveVideoTrim=false): mixed
     {
         if (!is_array($value)) return $value;
-        foreach ($value as &$item) $item = $this->hydrate($item, $assets);
+        foreach ($value as $key=>&$item) $item = $this->hydrate($item, $assets,$key==='advertisingVideo');
         unset($item);
         $asset = $assets[$value['mediaAssetId'] ?? ''] ?? null;
         if ($asset && empty($asset['deletedAt'])) {
             $value[array_key_exists('imageSrc',$value) ? 'imageSrc' : 'src'] = $asset['src'];
-            foreach (['trimStart','trimEnd'] as $key) if (isset($asset['metadata'][$key])) $value[$key] = $asset['metadata'][$key];
+            if(!$preserveVideoTrim&&($value['eventVideoTrim']??false)!==true)foreach (['trimStart','trimEnd'] as $key) if (isset($asset['metadata'][$key])) $value[$key] = $asset['metadata'][$key];
         }
         return $value;
     }

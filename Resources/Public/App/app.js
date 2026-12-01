@@ -153,7 +153,7 @@ function slideEventDay(time) { return new Intl.DateTimeFormat('en-CA',{timeZone:
 function selectSlideEvent(events, selection={}, linked=null, now=Date.now()) {
   if(!['current','today','next'].includes(selection.mode||''))return linked;
   const room=typeof selection.room==='string'?selection.room.trim().toLowerCase():'';
-  const candidates=events.filter(event=>['published','cancelled','ready','sold_out'].includes(event.status)&&!(event.deletedAt)&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.test(event.eventStart||'')&&Number.isFinite(Date.parse(event.eventStart||''))&&(!room||(event.room||'').trim().toLowerCase()===room)).sort((a,b)=>Date.parse(a.eventStart)-Date.parse(b.eventStart)||(a.id<b.id?-1:a.id>b.id?1:0));
+  const candidates=events.filter(event=>['published','cancelled','postponed','ready','sold_out'].includes(event.status)&&!(event.deletedAt)&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.test(event.eventStart||'')&&Number.isFinite(Date.parse(event.eventStart||''))&&(!room||(event.room||'').trim().toLowerCase()===room)).sort((a,b)=>Date.parse(a.eventStart)-Date.parse(b.eventStart)||(a.id<b.id?-1:a.id>b.id?1:0));
   const running=candidates.filter(event=>Date.parse(event.eventStart)<=now&&(event.eventEnd?Date.parse(event.eventEnd)>now:slideEventDay(Date.parse(event.eventStart))===slideEventDay(now))).at(-1)||null;
   if(selection.mode==='current')return running;
   if(selection.mode==='next')return candidates.find(event=>Date.parse(event.eventStart)>=now)||null;
@@ -394,7 +394,7 @@ function eventFieldPresentation(event,field,options={}){
 }
 function hiddenEventValueAttributes(present){return present?'':'data-event-value-missing="true" aria-hidden="true"';}
 
-const eventDetailLabels={title:'Titel',subtitle:'Untertitel',date:'Datum',admissionStart:'Einlass',eventStart:'Beginn',breakStart:'Pause von',breakEnd:'Pause bis',eventEnd:'Ende',setupStart:'Aufbau',venue:'Spielort',room:'Raum / Saal',organizer:'Veranstalter',eventType:'Kategorie',remainingTickets:'Ticketstatus',boxOfficeOpenAt:'Abendkasse ab',publicNotes:'Öffentlicher Hinweis',description:'Beschreibung',externalNumber:'Veranstaltungsnummer',status:'Status',ticketUrl:'Ticket-Link',ticketQr:'Ticket-Link als QR-Code',imageUrl:'Veranstaltungsbild',boxOfficeAvailable:'Abendkasse verfügbar'};
+const eventDetailLabels={title:'Titel',subtitle:'Untertitel',date:'Datum',admissionStart:'Einlass',eventStart:'Beginn',rescheduledAt:'Verlegt auf',rescheduledDate:'Verlegt auf: Datum',rescheduledTime:'Verlegt auf: Uhrzeit',breakStart:'Pause von',breakEnd:'Pause bis',eventEnd:'Ende',setupStart:'Aufbau',venue:'Spielort',room:'Raum / Saal',organizer:'Veranstalter',eventType:'Kategorie',remainingTickets:'Ticketstatus',boxOfficeOpenAt:'Abendkasse ab',publicNotes:'Öffentlicher Hinweis',description:'Beschreibung',externalNumber:'Veranstaltungsnummer',status:'Status',ticketUrl:'Ticket-Link',ticketQr:'Ticket-Link als QR-Code',imageUrl:'Veranstaltungsbild',boxOfficeAvailable:'Abendkasse verfügbar'};
 function overviewEventCount(value){const number=Number(value);return Number.isFinite(number)&&number>=1?Math.min(50,Math.floor(number)):6;}
 function overviewEventDay(value){
   const text=String(value||'').trim(),de=text.match(/^(\d{2})\.(\d{2})\.(\d{4})$/),digits=de?de[3]+de[2]+de[1]:text.replace(/\D/g,'').slice(0,8);
@@ -411,7 +411,7 @@ function editorOverviewNow(){return state.overviewClock?state.overviewClock.serv
 function overviewUpcomingEvents(events,now=Date.now()){
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(now).replaceAll('-','');
   return events.flatMap(event=>{
-    if(event.deletedAt||event.archivedAt||!['published','cancelled','ready','sold_out'].includes(event.status))return [];
+    if(event.deletedAt||event.archivedAt||!['published','cancelled','postponed','ready','sold_out'].includes(event.status))return [];
     const date=overviewEventDay(event.date),start=overviewEventInstant(event.eventStart,date),end=overviewEventInstant(event.eventEnd,date),boundary=Number.isFinite(end)?end:start;
     if(Number.isFinite(boundary)?boundary<now:!date||date<today)return [];
     const order=Number.isFinite(start)?start:Date.parse(`${date.slice(0,4)}-${date.slice(4,6)}-${date.slice(6,8)}T00:00:00Z`);if(!Number.isFinite(order))return [];
@@ -500,8 +500,9 @@ function eventImageMarkup(event){
 }
 function eventDetailValue(event,field,options={}){
   if(!event)return '';
+  if(['rescheduledAt','rescheduledDate','rescheduledTime'].includes(field)){const time=Date.parse(event.rescheduledAt||'');if(!Number.isFinite(time))return '';return new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',...(field!=='rescheduledTime'?{dateStyle:'medium'}:{}),...(field!=='rescheduledDate'?{timeStyle:'short'}:{})}).format(time);}
   if(field==='boxOfficeAvailable')return Object.hasOwn(event,field)?event[field]?'Ja':'Nein':'';
-  if(field==='status')return ({draft:'Entwurf',review:'Zu prüfen',ready:'Bereit',published:'Veröffentlicht',sold_out:'Ausverkauft',cancelled:'Abgesagt',ended:'Beendet',archived:'Archiviert'})[event.status]||String(event.status||'');
+  if(field==='status')return ({draft:'Entwurf',review:'Zu prüfen',ready:'Bereit',published:'Veröffentlicht',sold_out:'Ausverkauft',postponed:'Verlegt',cancelled:'Abgesagt',ended:'Beendet',archived:'Archiviert'})[event.status]||String(event.status||'');
   if(field==='date'&&!event.date&&event.eventStart){const date=new Date(event.eventStart);if(!Number.isNaN(date.valueOf()))return new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',dateStyle:'medium'}).format(date);}
   return eventFieldDisplayValue(event,field,options);
 }
@@ -554,7 +555,7 @@ function eventTextVisible(element,event,now=Date.now()){
 }
 function eventTextVisibilityAttributes(element,event){
   if(element.type!=='text'||!element.eventCondition||element.eventCondition==='always')return '';
-  const fields=new Set(['status','remainingTickets','ticketUrl','boxOfficeAvailable','boxOfficeOpenAt','eventEnd','eventStart','date',element.eventConditionField]);
+  const fields=new Set(['status','remainingTickets','ticketUrl','boxOfficeAvailable','boxOfficeOpenAt','eventEnd','eventStart','rescheduledAt','date',element.eventConditionField]);
   const snapshot=event?Object.fromEntries([...fields].filter(field=>Object.hasOwn(eventDetailLabels,field)&&field!=='ticketQr').map(field=>[field,event[field]])):null;
   const config={element:{eventCondition:element.eventCondition,eventConditionField:element.eventConditionField,eventConditionValue:element.eventConditionValue},event:snapshot};
   return `${hiddenEventValueAttributes(eventTextVisible(element,event))} data-event-text-condition="${escapeHtml(encodeURIComponent(JSON.stringify(config)))}"`;
@@ -570,7 +571,7 @@ function updateEventTextVisibility(root,now=Date.now()){
 function eventStampVisible(element,event,now=Date.now()){
   if(!event)return false;const mode=element.stampCondition||'sold-out';
   if(mode==='always')return true;if(mode==='sold-out')return eventTicketsSoldOut(event);if(mode==='not-sold-out')return Boolean(event.remainingTickets)&&!eventTicketsSoldOut(event);
-  if(mode==='cancelled')return event.status==='cancelled';if(mode==='box-office')return event.boxOfficeAvailable===true;
+  if(mode==='postponed')return event.status==='postponed';if(mode==='cancelled')return event.status==='cancelled';if(mode==='box-office')return event.boxOfficeAvailable===true;
   if(mode==='box-office-open')return eventBoxOfficeOpen(event,now);if(mode==='box-office-closed')return !eventBoxOfficeOpen(event,now);
   if(mode==='tickets-unavailable')return eventTicketsUnavailable(event);if(mode==='tickets-available')return !eventTicketsUnavailable(event)&&Boolean(String(event.remainingTickets??'').trim()||eventTicketUrl(event));
   const field=element.stampField||'remainingTickets';if(!Object.hasOwn(eventDetailLabels,field)||field==='ticketQr')return false;
@@ -814,7 +815,7 @@ function releasePlaybackMedia(root) {
 }
 
 function renderPlaybackSlide(slide,display,item,orientation,animate=true,elapsedMs=0,matrixMode=false) {
-  if(!item)return;const transition=preparePlaybackTransition(slide,animate,elapsedMs);slide=transition.slide;const elements=playbackItemElements(item,orientation),settings=item.slide.document?.settings;slide.dataset.slideOrientation=item.slide.orientation||'landscape';slide.dataset.renderOrientation=orientation;display?.classList.toggle('display-player-portrait',orientation==='portrait');display?.classList.toggle('display-player-landscape',orientation==='landscape');const designed=Boolean(settings)||elements.some(element=>element.type==='wayfinding');display?.classList.toggle('has-slide-design',designed||matrixMode);slide.innerHTML=playerSettingsMarkup(settings)+elements.map(element=>elementMarkup(element,item.event,settings)).join('')||`<div class="player-empty-channel"><strong>${escapeHtml(item.slide.name)}</strong></div>`;KioskyMediaPlacement.hydrate(slide);slide.querySelectorAll('.player-layout-element').forEach((node,index)=>{const element=elements[index];if(element?.autoFontSize){node.dataset.autoFont='true';node.dataset.autoFontMax=element.fontSizeUnit==='pt'?'320':'240';if(element.responsiveText)node.dataset.autoFontResponsive='true';}});scheduleAutomaticTextFit(slide);applyPlaybackPdfBackground(slide,item.slide.document);slide.querySelectorAll('video[data-trim-start]').forEach(video=>{const start=Number(video.dataset.trimStart||0),end=Number(video.dataset.trimEnd||0),synchronizedStart=()=>{const segmentDuration=end>start?end-start:Math.max(0,Number(video.duration||0)-start);video.currentTime=start+(segmentDuration>0?(elapsedMs/1000)%segmentDuration:0);};video.addEventListener('loadedmetadata',synchronizedStart);video.addEventListener('timeupdate',()=>{if(end>start&&video.currentTime>=end)video.currentTime=start;});});if(transition.active){
+  if(!item)return;const transition=preparePlaybackTransition(slide,animate,elapsedMs);slide=transition.slide;const elements=playbackItemElements(item,orientation),settings=item.slide.document?.settings;slide.dataset.slideOrientation=item.slide.orientation||'landscape';slide.dataset.renderOrientation=orientation;display?.classList.toggle('display-player-portrait',orientation==='portrait');display?.classList.toggle('display-player-landscape',orientation==='landscape');const designed=Boolean(settings)||elements.some(element=>element.type==='wayfinding');display?.classList.toggle('has-slide-design',designed||matrixMode);slide.innerHTML=playerSettingsMarkup(settings)+elements.map(element=>elementMarkup(element,item.event,settings)).join('')||`<div class="player-empty-channel"><strong>${escapeHtml(item.slide.name)}</strong></div>`;KioskyMediaPlacement.hydrate(slide);slide.querySelectorAll('.player-layout-element').forEach((node,index)=>{const element=elements[index];if(element?.autoFontSize){node.dataset.autoFont='true';node.dataset.autoFontMax=element.fontSizeUnit==='pt'?'320':'240';if(element.responsiveText)node.dataset.autoFontResponsive='true';}});scheduleAutomaticTextFit(slide);applyPlaybackPdfBackground(slide,item.slide.document);slide.querySelectorAll('video[data-trim-start]').forEach(video=>{const start=Number(video.dataset.trimStart||0),end=Number(video.dataset.trimEnd||0),synchronizedStart=()=>{const segmentDuration=end>start?end-start:Math.max(0,Number(video.duration||0)-start);video.currentTime=start+(segmentDuration>0?(elapsedMs/1000)%segmentDuration:0);};video.addEventListener('loadedmetadata',synchronizedStart);if(video.readyState>=1)synchronizedStart();video.addEventListener('timeupdate',()=>{if(end>start&&video.currentTime>=end)video.currentTime=start;});});if(transition.active){
     slide.style.transitionDelay=elapsedMs>0?`${-Math.min(450,elapsedMs)}ms`:'';
     playbackTransitions.set(slide,transition);
     // Commit the incoming start state while the previous frame remains opaque.
@@ -1631,8 +1632,8 @@ const catalogLoadSequences=new Map();
 function beginCatalogLoad(key){const sequence=(catalogLoadSequences.get(key)||0)+1,identity=state.currentUser;catalogLoadSequences.set(key,sequence);return()=>catalogLoadSequences.get(key)===sequence&&state.currentUser===identity;}
 function retainContentSelection(selected,records){const ids=new Set(records.map(record=>record.id));return new Set([...selected].filter(id=>ids.has(id)));}
 
-const eventStatusLabels = {review:'Entwurf',ready:'Bereit',draft:'Entwurf',published:'Veröffentlicht',cancelled:'Abgesagt',archived:'Archiviert',removed:'Gelöscht'};
-const eventStatusTones = { review: 'blue', draft: 'muted', ready: 'coral', published: 'green', cancelled: 'coral', archived: 'muted', removed:'muted' };
+const eventStatusLabels = {review:'Entwurf',ready:'Bereit',draft:'Entwurf',published:'Veröffentlicht',postponed:'Verlegt',cancelled:'Abgesagt',archived:'Archiviert',removed:'Gelöscht'};
+const eventStatusTones = { review: 'blue', draft: 'muted', ready: 'coral', published: 'green', postponed:'coral', cancelled: 'coral', archived: 'muted', removed:'muted' };
 
 function eventDateInput(value) {
   if (!value) return '';
@@ -1734,8 +1735,11 @@ function applyEventEditorFields(){
   for(const [key,id] of Object.entries(eventEditorFieldIds)){const input=document.getElementById(id),wrapper=input.closest('.form-field,.toggle-label'),visible=key==='title'||fields[key]!==false;wrapper.hidden=!visible;wrapper.querySelectorAll('input,select,textarea,button').forEach(control=>{if(!visible&&!control.disabled){control.dataset.eventFieldDisabled='true';control.disabled=true;}else if(visible&&control.dataset.eventFieldDisabled==='true'){control.disabled=false;delete control.dataset.eventFieldDisabled;}});}
   if(document.querySelector('#event-type-new-controls').hidden)document.querySelector('#event-type-new').disabled=true;
   document.querySelector('#event-schedule-section').hidden=!state.currentScheduleEventId||fields.schedule===false;
+  syncEventRescheduling();
   if(state.editingEventTemplateId)for(const id of ['event-status','event-date'])document.getElementById(id).closest('label').hidden=true;
 }
+function syncEventRescheduling(){const input=document.querySelector('#event-rescheduled-at'),show=document.querySelector('#event-status').value==='postponed'&&!state.editingEventTemplateId;input.closest('label').hidden=!show;input.disabled=!show;input.required=show;}
+document.querySelector('#event-status').addEventListener('change',syncEventRescheduling);
 function renderEventFieldSettings(settings={}){state.eventFieldSettings=settings;document.querySelector('#event-field-settings-options').innerHTML=Object.entries(eventEditorFieldLabels).map(([key,label])=>`<label class="toggle-label"><input type="checkbox" data-event-field-setting="${key}" ${key==='title'||settings.fields?.[key]!==false?'checked':''} ${key==='title'?'disabled':''}> ${escapeHtml(label)}</label>`).join('');}
 async function loadEventFieldSettings(){try{const result=await apiRequest('/api/settings/events');renderEventFieldSettings(result.settings||{});}catch(error){showToast(error.message);}}
 document.querySelector('#event-field-settings-all').addEventListener('click',()=>{document.querySelectorAll('[data-event-field-setting]').forEach(input=>{input.checked=true;});});
@@ -1795,6 +1799,7 @@ async function openEventEditor(item = null,options={}) {
   document.querySelector('#event-organizer').value = item?.organizer || '';
   eventTypeDrafts=[];renderEventTypeOptions(item?.eventType||'');showNewEventType(false);
   document.querySelector('#event-status').value = item?.status || 'draft';
+  document.querySelector('#event-rescheduled-at').value=eventLocalDateTime(item?.rescheduledAt).slice(0,16);
   document.querySelector('#event-status').disabled=!item?.id;
   document.querySelector('#event-status option[value=removed]').disabled=state.currentUser?.role!=='admin';
   const referenceDate=eventDateInput(item?.date)||eventLocalDateTime(item?.eventStart||item?.setupStart||item?.admissionStart||item?.breakStart||item?.breakEnd||item?.eventEnd||item?.boxOfficeOpenAt).slice(0,10)||(template?(eventLocalDateTime(template.schedule?.[0]?.startAt).slice(0,10)||eventLocalDateTime(new Date().toISOString()).slice(0,10)):'');
@@ -1930,7 +1935,9 @@ document.querySelector('#event-ticket-links').addEventListener('click',event=>{
 function collectEventEditor() {
   if(!applyNewEventType())throw new Error('Bitte einen gültigen Veranstaltungs-/Jobtyp eingeben.');
   const date = document.querySelector('#event-date').value;
-  return { title: document.querySelector('#event-title').value.trim(), subtitle: document.querySelector('#event-subtitle').value.trim(), organizer:document.querySelector('#event-organizer').value.trim(),eventType:document.querySelector('#event-type').value.trim(), status: document.querySelector('#event-status').value, date: date ? date.replaceAll('-', '') : undefined, venue: document.querySelector('#event-venue').value.trim(), room: document.querySelector('#event-room').value.trim(), setupStart:eventEditorTimestamp(date,document.querySelector('#event-setup').value,'setupStart'), admissionStart: eventEditorTimestamp(date,document.querySelector('#event-admission').value,'admissionStart'), eventStart: eventEditorTimestamp(date,document.querySelector('#event-start').value,'eventStart'), breakStart: eventEditorTimestamp(date,document.querySelector('#event-break').value,'breakStart'), breakEnd:eventEditorTimestamp(date,document.querySelector('#event-break-end').value,'breakEnd'), eventEnd: eventEditorTimestamp(date,document.querySelector('#event-end').value,'eventEnd'), description: document.querySelector('#event-description').value.trim(), publicNotes: document.querySelector('#event-public-notes').value.trim(), internalNotes: document.querySelector('#event-internal-notes').value.trim(), ticketUrl: document.querySelector('#event-ticket-url').value.trim(), ticketLinks:collectEventTicketLinks(), remainingTickets: document.querySelector('#event-remaining-tickets').value.trim(), imageUrl: document.querySelector('#event-image-url').value.trim(), imageEdit:eventImageEdit,advertisingVideo:collectEventAdvertisingVideo(), boxOfficeAvailable: document.querySelector('#event-box-office').checked, boxOfficeOpenAt: eventEditorTimestamp(date,document.querySelector('#event-box-office-open').value,'boxOfficeOpenAt') };
+  const moved=document.querySelector('#event-rescheduled-at').value,rescheduledAt=document.querySelector('#event-status').value==='postponed'?(moved?eventTimestamp(moved.slice(0,10),moved.slice(11)):undefined):state.eventEditorOriginalInput?.rescheduledAt;
+  if(document.querySelector('#event-status').value==='postponed'&&!rescheduledAt)throw new Error('Bitte einen neuen Termin unter „Verlegt auf“ angeben.');
+  return { title: document.querySelector('#event-title').value.trim(), subtitle: document.querySelector('#event-subtitle').value.trim(), organizer:document.querySelector('#event-organizer').value.trim(),eventType:document.querySelector('#event-type').value.trim(), status: document.querySelector('#event-status').value,rescheduledAt, date: date ? date.replaceAll('-', '') : undefined, venue: document.querySelector('#event-venue').value.trim(), room: document.querySelector('#event-room').value.trim(), setupStart:eventEditorTimestamp(date,document.querySelector('#event-setup').value,'setupStart'), admissionStart: eventEditorTimestamp(date,document.querySelector('#event-admission').value,'admissionStart'), eventStart: eventEditorTimestamp(date,document.querySelector('#event-start').value,'eventStart'), breakStart: eventEditorTimestamp(date,document.querySelector('#event-break').value,'breakStart'), breakEnd:eventEditorTimestamp(date,document.querySelector('#event-break-end').value,'breakEnd'), eventEnd: eventEditorTimestamp(date,document.querySelector('#event-end').value,'eventEnd'), description: document.querySelector('#event-description').value.trim(), publicNotes: document.querySelector('#event-public-notes').value.trim(), internalNotes: document.querySelector('#event-internal-notes').value.trim(), ticketUrl: document.querySelector('#event-ticket-url').value.trim(), ticketLinks:collectEventTicketLinks(), remainingTickets: document.querySelector('#event-remaining-tickets').value.trim(), imageUrl: document.querySelector('#event-image-url').value.trim(), imageEdit:eventImageEdit,advertisingVideo:collectEventAdvertisingVideo(), boxOfficeAvailable: document.querySelector('#event-box-office').checked, boxOfficeOpenAt: eventEditorTimestamp(date,document.querySelector('#event-box-office-open').value,'boxOfficeOpenAt') };
 }
 
 document.querySelector('#event-sort-column').addEventListener('change',event=>setEventListSort(event.target.value));
@@ -1941,13 +1948,13 @@ function updateEventStatusFilter(save=false){
   document.querySelector('#event-status-filter summary').textContent=selected.length===inputs.length?'Status: Alle':!selected.length?'Status: Keine':selected.length<=2?`Status: ${labels.join(' + ')}`:`Status: ${selected.length} ausgewählt`;
   if(save)try{localStorage.setItem('kiosky-event-status-filter',JSON.stringify(selected.map(input=>input.value)));}catch{}
 }
-try{const saved=JSON.parse(localStorage.getItem('kiosky-event-status-filter'));if(Array.isArray(saved)&&saved.every(value=>['draft','published','cancelled','archived','removed'].includes(value)))document.querySelectorAll('#event-status-filter input').forEach(input=>{input.checked=saved.includes(input.value);});}catch{}
+try{const saved=JSON.parse(localStorage.getItem('kiosky-event-status-filter'));if(Array.isArray(saved)&&saved.every(value=>['draft','published','cancelled','postponed','archived','removed'].includes(value))){if(saved.length===3&&['draft','published','cancelled'].every(value=>saved.includes(value)))saved.push('postponed');document.querySelectorAll('#event-status-filter input').forEach(input=>{input.checked=saved.includes(input.value);});}}catch{}
 updateEventStatusFilter();
 document.querySelector('#event-status-filter').addEventListener('change',()=>{updateEventStatusFilter(true);renderEvents();});
 document.querySelector('#event-status-filter').addEventListener('click',event=>{
   const button=event.target.closest('[data-event-status-preset]');if(!button)return;
   const preset=button.dataset.eventStatusPreset;
-  document.querySelectorAll('#event-status-filter input').forEach(input=>{input.checked=preset==='all'||preset==='current'&&['draft','published','cancelled'].includes(input.value);});updateEventStatusFilter(true);renderEvents();
+  document.querySelectorAll('#event-status-filter input').forEach(input=>{input.checked=preset==='all'||preset==='current'&&['draft','published','cancelled','postponed'].includes(input.value);});updateEventStatusFilter(true);renderEvents();
 });
 document.querySelector('#event-object-filter').addEventListener('change', renderEvents);
 document.querySelector('#event-table').addEventListener('click', event => {
@@ -4031,16 +4038,16 @@ function populateContentTagFilters(){
   populate('#slide-tag-filter',scopedSlides());populate('#channel-tag-filter',scopedChannels());
 }
 
-function hydrateMediaReferences(value) {
-  if (Array.isArray(value)) return value.map(hydrateMediaReferences);
+function hydrateMediaReferences(value,preserveVideoTrim=false) {
+  if (Array.isArray(value)) return value.map(entry=>hydrateMediaReferences(entry));
   if (!value || typeof value !== 'object') return value;
-  const hydrated = Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, hydrateMediaReferences(entry)]));
+  const hydrated = Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, hydrateMediaReferences(entry,key==='advertisingVideo')]));
   if (hydrated.mediaAssetId) {
     const asset = state.mediaAssets.find(item => item.id === hydrated.mediaAssetId && !item.deletedAt);
     if (asset) {
       if ('imageSrc' in hydrated) hydrated.imageSrc = asset.src;
       else hydrated.src = asset.src;
-      if (asset.type === 'video') {
+      if (asset.type === 'video' && !preserveVideoTrim && hydrated.eventVideoTrim !== true) {
         hydrated.trimStart = asset.metadata?.trimStart || 0;
         hydrated.trimEnd = asset.metadata?.trimEnd;
       }
@@ -8210,22 +8217,47 @@ function captureEditorVideoDurations(canvas){
 }
 let eventAdvertisingVideoDraft=null,eventAdvertisingVideoGeneration=0,eventAdvertisingVideoTimer;
 function setEventAdvertisingVideo(value){
- eventAdvertisingVideoGeneration++;eventAdvertisingVideoDraft=value?{...value}:null;document.querySelector('#event-advertising-video-url').value=value?.src||'';document.querySelector('#event-advertising-video-duration').value=value?.durationSeconds||'';renderEventAdvertisingVideo(false);
+ eventAdvertisingVideoGeneration++;eventAdvertisingVideoDraft=value?{...value}:null;document.querySelector('#event-advertising-video-url').value=value?.src||'';document.querySelector('#event-advertising-video-duration').value=value?.durationSeconds||'';syncEventVideoTrim();renderEventAdvertisingVideo(false);
 }
 function collectEventAdvertisingVideo(){
- const src=document.querySelector('#event-advertising-video-url').value.trim();if(!src)return null;if(/^(www\.|m\.)?youtube\.com$|^(www\.)?youtube-nocookie\.com$|^youtu\.be$/.test((()=>{try{return new URL(src).hostname;}catch{return '';}})())&&!youtubeVideoId(src))throw new Error('Bitte einen gültigen YouTube-Video-Link verwenden, keinen Kanal oder eine Playlist.');const durationSeconds=Number(document.querySelector('#event-advertising-video-duration').value);if(!Number.isFinite(durationSeconds)||durationSeconds<=0||durationSeconds>86400)throw new Error('Bitte die Ermittlung der Videolänge abwarten oder eine gültige Quelldauer eintragen.');return {...(eventAdvertisingVideoDraft||{}),src,durationSeconds};
+ const src=document.querySelector('#event-advertising-video-url').value.trim();if(!src)return null;if(/^(www\.|m\.)?youtube\.com$|^(www\.)?youtube-nocookie\.com$|^youtu\.be$/.test((()=>{try{return new URL(src).hostname;}catch{return '';}})())&&!youtubeVideoId(src))throw new Error('Bitte einen gültigen YouTube-Video-Link verwenden, keinen Kanal oder eine Playlist.');const durationSeconds=Number(document.querySelector('#event-advertising-video-duration').value);if(!Number.isFinite(durationSeconds)||durationSeconds<=0||durationSeconds>86400)throw new Error('Bitte die Ermittlung der Videolänge abwarten oder eine gültige Quelldauer eintragen.');const trimStart=Number(document.querySelector('#event-video-trim-start-value').value),trimEnd=Number(document.querySelector('#event-video-trim-end-value').value);if(!Number.isFinite(trimStart)||!Number.isFinite(trimEnd)||trimStart<0||trimEnd<=trimStart||trimEnd>durationSeconds)throw new Error('Bitte einen gültigen Videoausschnitt wählen: Start vor Ende, innerhalb der Quelldauer.');return {...(eventAdvertisingVideoDraft||{}),src,durationSeconds,trimStart,trimEnd};
 }
 function renderEventAdvertisingVideo(probe=true){
+ syncEventVideoTrim();
  const src=document.querySelector('#event-advertising-video-url').value.trim(),video=document.querySelector('#event-advertising-video-preview'),status=document.querySelector('#event-advertising-video-status');video.hidden=!src||Boolean(youtubeVideoId(src));
  const youtubePreview=document.querySelector('#event-advertising-youtube-preview');youtubePreview.hidden=!youtubeVideoId(src);youtubePreview.replaceChildren();
- if(youtubeVideoId(src)){video.pause();video.removeAttribute('src');video.load();youtubePreview.innerHTML=youtubeVideoMarkup({mediaFit:'contain'},src);status.textContent='YouTube-Video: Bitte die Videolänge in Sekunden eintragen (z. B. 80). Die Länge kann ohne Anbieter-API nicht automatisch ermittelt werden. Nur zur Einbettung freigegebene Videos können abgespielt werden.';return;}
+ if(youtubeVideoId(src)){video.pause();video.removeAttribute('src');video.load();youtubePreview.innerHTML=youtubeVideoMarkup({...eventAdvertisingVideoDraft,mediaFit:'contain'},src);status.textContent='YouTube-Video: Bitte die Videolänge in Sekunden eintragen (z. B. 80). Die Länge kann ohne Anbieter-API nicht automatisch ermittelt werden. Nur zur Einbettung freigegebene Videos können abgespielt werden.';return;}
  if(!src){video.removeAttribute('src');video.load();status.textContent='Das Bild bleibt im Kalender erhalten. Ein Werbevideo ersetzt es nur im Medienplatzhalter der Werbung.';return;}
  if(video.getAttribute('src')!==src)video.src=src;
  if(!probe){status.textContent='Die Werbelaufzeit entspricht dem Video bzw. seinem ausgewählten Ausschnitt.';return;}
- const generation=eventAdvertisingVideoGeneration;status.textContent='Videolänge wird ermittelt …';probeVideoMetadata(src).then(meta=>{if(generation!==eventAdvertisingVideoGeneration||document.querySelector('#event-advertising-video-url').value.trim()!==src)return;document.querySelector('#event-advertising-video-duration').value=Math.round(meta.duration*1000)/1000;const start=Number(eventAdvertisingVideoDraft?.trimStart||0),end=Number(eventAdvertisingVideoDraft?.trimEnd)||meta.duration;status.textContent='Automatische Werbelaufzeit: '+Math.round((end-start)*1000)/1000+' Sekunden. Das Video nutzt den Bildplatzhalter der Werbevorlage.';}).catch(error=>{if(generation===eventAdvertisingVideoGeneration)status.textContent=error.message+' Die Quelldauer kann ersatzweise manuell eingetragen werden.';});
+ const generation=eventAdvertisingVideoGeneration;status.textContent='Videolänge wird ermittelt …';probeVideoMetadata(src).then(meta=>{if(generation!==eventAdvertisingVideoGeneration||document.querySelector('#event-advertising-video-url').value.trim()!==src)return;document.querySelector('#event-advertising-video-duration').value=Math.round(meta.duration*1000)/1000;syncEventVideoTrim();const start=Number(eventAdvertisingVideoDraft?.trimStart||0),end=Number(eventAdvertisingVideoDraft?.trimEnd)||meta.duration;status.textContent='Automatische Werbelaufzeit: '+Math.round((end-start)*1000)/1000+' Sekunden. Das Video nutzt den Bildplatzhalter der Werbevorlage.';}).catch(error=>{if(generation===eventAdvertisingVideoGeneration)status.textContent=error.message+' Die Quelldauer kann ersatzweise manuell eingetragen werden.';});
 }
-document.querySelector('#event-advertising-video-url').addEventListener('input',()=>{eventAdvertisingVideoGeneration++;eventAdvertisingVideoDraft=null;document.querySelector('#event-advertising-video-duration').value='';clearTimeout(eventAdvertisingVideoTimer);eventAdvertisingVideoTimer=setTimeout(()=>renderEventAdvertisingVideo(),350);});
+document.querySelector('#event-advertising-video-url').addEventListener('input',()=>{eventAdvertisingVideoGeneration++;eventAdvertisingVideoDraft=null;document.querySelector('#event-advertising-video-duration').value='';document.querySelector('#event-advertising-video-preview').pause();document.querySelector('#event-advertising-youtube-preview').replaceChildren();syncEventVideoTrim();clearTimeout(eventAdvertisingVideoTimer);eventAdvertisingVideoTimer=setTimeout(()=>renderEventAdvertisingVideo(),350);});
 document.querySelector('#event-advertising-video-select').addEventListener('click',async()=>{try{if(kioskyRuntime.platform==='standalone')await refreshMedia();openMediaLibrary(asset=>{const metadata=asset.metadata||{},reference=String(asset.src||'').startsWith('data:')?runtimeUrl(kioskyRuntime.apiBaseUrl,'/media/library/'+encodeURIComponent(asset.id)):asset.src;setEventAdvertisingVideo({src:new URL(reference,window.location.href).href,mediaAssetId:asset.id,durationSeconds:Number(metadata.duration||metadata.length)||0,trimStart:Number(metadata.trimStart)||0,...(metadata.trimEnd!=null?{trimEnd:Number(metadata.trimEnd)}:{})});renderEventAdvertisingVideo();},'video','Werbevideo auswählen oder hochladen');}catch(error){showToast(error.message);}});
+function syncEventVideoTrim(){
+ const src=document.querySelector('#event-advertising-video-url').value.trim(),duration=Number(document.querySelector('#event-advertising-video-duration').value),valid=Boolean(src)&&Number.isFinite(duration)&&duration>0&&duration<=86400,box=document.querySelector('#event-video-trim-controls');
+ box.disabled=!valid;document.querySelector('#event-video-trim-length').textContent=valid?'':'Zuerst ein Video wählen und die Quelldauer ermitteln oder eintragen.';if(!valid)return;
+ const step=youtubeVideoId(src)?1:.001,gap=Math.min(step,duration),previous=eventAdvertisingVideoDraft||{};
+ let start=Number(previous.trimStart)||0,end=previous.trimEnd==null||Math.abs(Number(previous.trimEnd)-Number(previous.durationSeconds))<.001?duration:Number(previous.trimEnd);end=Math.min(duration,Number.isFinite(end)&&end>0?end:duration);start=Math.max(0,Math.min(start,end-gap));
+ eventAdvertisingVideoDraft={...previous,src,durationSeconds:duration,trimStart:start,trimEnd:end};
+ for(const [name,value] of [['start',start],['end',end]])for(const suffix of ['', '-value']){const input=document.querySelector('#event-video-trim-'+name+suffix);input.max=duration;input.step=step;input.value=String(Math.round(value*1000)/1000);}
+ const label=value=>Math.floor(value/60)+':'+String(Math.floor(value%60)).padStart(2,'0')+(value%1?','+String(Math.round(value%1*1000)).padStart(3,'0'):'');
+ document.querySelector('#event-video-trim-length').textContent='Ausgewählt: '+label(start)+'–'+label(end)+' · Werbelaufzeit: '+Math.round((end-start)*1000)/1000+' Sekunden';
+}
+function changeEventVideoTrim(name,value,seek=true){
+ if(!eventAdvertisingVideoDraft)return;const duration=Number(document.querySelector('#event-advertising-video-duration').value),gap=Math.min(youtubeVideoId(eventAdvertisingVideoDraft.src)?1:.001,duration);let number=Number(value);if(!Number.isFinite(number))return;
+ if(youtubeVideoId(eventAdvertisingVideoDraft.src))number=Math.round(number);
+ eventAdvertisingVideoDraft[name==='start'?'trimStart':'trimEnd']=name==='start'?Math.max(0,Math.min(number,eventAdvertisingVideoDraft.trimEnd-gap)):Math.min(duration,Math.max(number,eventAdvertisingVideoDraft.trimStart+gap));syncEventVideoTrim();
+ const video=document.querySelector('#event-advertising-video-preview');if(seek&&video.readyState>=1&&!youtubeVideoId(eventAdvertisingVideoDraft.src))try{video.currentTime=name==='start'?eventAdvertisingVideoDraft.trimStart:Math.max(eventAdvertisingVideoDraft.trimStart,eventAdvertisingVideoDraft.trimEnd-.05);}catch{}
+}
+for(const name of ['start','end'])for(const suffix of ['', '-value']){const input=document.querySelector('#event-video-trim-'+name+suffix);input.addEventListener('input',()=>changeEventVideoTrim(name,input.value));input.addEventListener('change',()=>{if(youtubeVideoId(document.querySelector('#event-advertising-video-url').value))renderEventAdvertisingVideo(false);});}
+document.querySelector('#event-advertising-video-duration').addEventListener('input',syncEventVideoTrim);
+document.querySelector('#event-advertising-video-duration').addEventListener('change',()=>renderEventAdvertisingVideo(false));
+document.querySelector('#event-video-trim-reset').addEventListener('click',()=>{if(!eventAdvertisingVideoDraft)return;eventAdvertisingVideoDraft.trimStart=0;eventAdvertisingVideoDraft.trimEnd=Number(document.querySelector('#event-advertising-video-duration').value);syncEventVideoTrim();renderEventAdvertisingVideo(false);});
+document.querySelector('#event-video-trim-preview').addEventListener('click',()=>{if(!eventAdvertisingVideoDraft)return;if(youtubeVideoId(eventAdvertisingVideoDraft.src)){document.querySelector('#event-advertising-youtube-preview').innerHTML=youtubeVideoMarkup({...eventAdvertisingVideoDraft,mediaFit:'contain'},eventAdvertisingVideoDraft.src,true);return;}const video=document.querySelector('#event-advertising-video-preview');try{video.currentTime=eventAdvertisingVideoDraft.trimStart;video.play().catch(()=>showToast('Videovorschau konnte nicht gestartet werden.'));}catch{showToast('Bitte warten, bis die Videovorschau geladen ist.');}});
+const eventVideoPreview=document.querySelector('#event-advertising-video-preview');
+eventVideoPreview.addEventListener('loadedmetadata',()=>{if(eventAdvertisingVideoDraft)try{eventVideoPreview.currentTime=eventAdvertisingVideoDraft.trimStart||0;}catch{}});
+eventVideoPreview.addEventListener('timeupdate',()=>{const clip=eventAdvertisingVideoDraft;if(!clip||eventVideoPreview.paused)return;if(eventVideoPreview.currentTime<clip.trimStart||eventVideoPreview.currentTime>=clip.trimEnd)try{eventVideoPreview.currentTime=clip.trimStart;}catch{}});
 document.querySelector('#event-advertising-video-clear').addEventListener('click',()=>{clearTimeout(eventAdvertisingVideoTimer);setEventAdvertisingVideo(null);});
 document.querySelector('#event-dialog').addEventListener('close',event=>{if(event.target.open)return;eventAdvertisingVideoGeneration++;clearTimeout(eventAdvertisingVideoTimer);const video=document.querySelector('#event-advertising-video-preview');video.pause();video.removeAttribute('src');video.load();document.querySelector('#event-advertising-youtube-preview').replaceChildren();});
 })();

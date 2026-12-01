@@ -8,8 +8,21 @@ final class EventLifecycle
     {
         $status=strtolower((string)($value ?: 'draft'));
         $status=['review'=>'draft','ready'=>'published','sold_out'=>'published','ended'=>'archived','deleted'=>'removed'][$status] ?? $status;
-        if(!in_array($status,['draft','published','cancelled','archived','removed'],true))throw new \RuntimeException('Der Veranstaltungsstatus ist ungültig.',422);
+        if(!in_array($status,['draft','published','cancelled','postponed','archived','removed'],true))throw new \RuntimeException('Der Veranstaltungsstatus ist ungültig.',422);
         return $status;
+    }
+    public static function reschedule(array $event):array
+    {
+        if(($event['status'] ?? '')!=='postponed')return $event;
+        $value=$event['rescheduledAt'] ?? null;
+        if(!is_string($value)||!preg_match('/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/',$value))throw new \RuntimeException('Bitte einen gültigen neuen Termin unter „Verlegt auf“ angeben.',422);
+        try{$next=new \DateTimeImmutable($value);if($next->format('Y-m-d')!==substr($value,0,10))throw new \Exception();}catch(\Throwable){throw new \RuntimeException('Bitte einen gültigen neuen Termin unter „Verlegt auf“ angeben.',422);}
+        $previous=!empty($event['eventStart'])?strtotime($event['eventStart']):false;
+        if($previous===false&&preg_match('/^\d{8}$/',(string)($event['date'] ?? '')))try{$d=$event['date'];$previous=(new \DateTimeImmutable(substr($d,0,4).'-'.substr($d,4,2).'-'.substr($d,6,2).'T00:00:00',new \DateTimeZone('Europe/Berlin')))->getTimestamp();}catch(\Throwable){}
+        if($previous!==false){$before=!empty($event['eventStart'])?(float)(new \DateTimeImmutable($event['eventStart']))->format('U.u'):$previous;$delta=(float)$next->format('U.u')-$before;foreach(['setupStart','admissionStart','breakStart','breakEnd','eventEnd','boxOfficeOpenAt'] as $field){if(!empty($event[$field])&&strtotime($event[$field])!==false){$time=(float)(new \DateTimeImmutable($event[$field]))->format('U.u');$event[$field]=(new \DateTimeImmutable('@'.sprintf('%.3F',$time+$delta)))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.v\Z');}}}
+        $event['date']=$next->setTimezone(new \DateTimeZone('Europe/Berlin'))->format('Ymd');
+        $event['eventStart']=$event['rescheduledAt']=$next->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.v\Z');
+        return $event;
     }
     public static function ended(array $event,?int $now=null):bool
     {
@@ -24,7 +37,7 @@ final class EventLifecycle
         $status='draft';try{$status=self::status($event['status'] ?? 'draft');}catch(\RuntimeException){}if(!empty($event['deletedAt'])||$status==='removed')return 'removed';
         return !empty($event['archivedAt'])||$status==='archived'||self::ended($event,$now)?'archived':$status;
     }
-    public static function visible(array $event,?int $now=null):bool{return in_array(self::effective($event,$now),['published','cancelled'],true);}
+    public static function visible(array $event,?int $now=null):bool{return in_array(self::effective($event,$now),['published','cancelled','postponed'],true);}
     public static function tombstone(array $event,string $now):array
     {
         return array_replace(array_intersect_key($event,array_flip(['id','title','date','eventStart','externalNumber','sourceId','externalId','externalObjectType','createdAt'])),['status'=>'removed','deletedAt'=>$event['deletedAt'] ?? $now,'updatedAt'=>($event['status'] ?? '')==='removed'?($event['updatedAt'] ?? $now):$now,'readOnly'=>true]);
