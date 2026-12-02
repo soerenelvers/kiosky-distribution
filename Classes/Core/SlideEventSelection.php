@@ -8,6 +8,7 @@ final class SlideEventSelection
 {
     public static function select(array $events,array $selection=[],?array $linked=null,?int $now=null): ?array
     {
+        $now??=QualityClock::now();$events=array_map(static fn(array $event):array=>EventLifecycle::project($event,$now),$events);if($linked)$linked=EventLifecycle::project($linked,$now);
         $mode=$selection['mode'] ?? 'linked';
         if(!in_array($mode,['current','today','next'],true))return $linked;
         $now??=QualityClock::now();$zone=new \DateTimeZone('Europe/Berlin');

@@ -1,5 +1,6 @@
-## [3.59.0]
+## [3.60.0]
 
-- Normale Vimeo-Video- und Player-Links in Videoelementen und Veranstaltungswerbung einbetten; gültige Freigabe-Hashes bleiben erhalten.
-- Vimeo-Quelldauer über den eingebetteten Player abrufen, manuelle Werte erhalten, Start-/Endauswahl und verkürzte Werbelaufzeit übernehmen. Stumm-/Untertitelsteuerung und begrenzte Ausschnittwiederholung über den origin- und framegeprüften Nachrichtenkanal.
-- Gemeinsame Umsetzung für Standalone, WordPress und TYPO3 ohne neue Abhängigkeit, fremdes JavaScript oder serverseitigen Abruf eingegebener URLs. Anbieterfreigaben und Erreichbarkeit bleiben erforderlich.
+- Sicherheitskorrektur im separaten Update-Dienst: transitive WebSocket-Bibliothek `ws` auf 8.23.0 festlegen (GHSA-37g9-w4hg-h9qr), ohne Wrangler oder den Veröffentlichungsprozess zu ändern.
+
+- Verlegte Veranstaltungen behalten bis zum ursprünglichen Ende den alten Termin und den Hinweis „Verlegt auf …“ in Kalender, Werbung und Event-Elementen. Ohne Endzeit gilt das Ende des ursprünglichen Veranstaltungstags. Danach automatischer Wechsel zum neuen Termin und Status „Veröffentlicht“, mit einmalig verschobenen relativen Veranstaltungszeiten.
+- Importierte Terminangaben auch während der Hinweisphase schützen; bestehende Zeitzuweisungen erhalten. Gemeinsame Umsetzung und Regressionen für Standalone, WordPress und TYPO3.

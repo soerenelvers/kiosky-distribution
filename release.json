@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "source_commit": "d39b53c3f36a39076cb64baf3876e5fb8dd2bab4",
+  "source_commit": "8b0ec92838b827c091b89a4edcba4a7320a4b9d0",
   "product": "kiosky",
-  "version": "3.59.0",
-  "released_at": "2026-12-01T15:50:59.465Z",
+  "version": "3.60.0",
+  "released_at": "2026-12-02T10:24:18.562Z",
   "channel": "stable",
-  "release_notes": "## [3.59.0]\n\n- Normale Vimeo-Video- und Player-Links in Videoelementen und Veranstaltungswerbung einbetten; gültige Freigabe-Hashes bleiben erhalten.\n- Vimeo-Quelldauer über den eingebetteten Player abrufen, manuelle Werte erhalten, Start-/Endauswahl und verkürzte Werbelaufzeit übernehmen. Stumm-/Untertitelsteuerung und begrenzte Ausschnittwiederholung über den origin- und framegeprüften Nachrichtenkanal.\n- Gemeinsame Umsetzung für Standalone, WordPress und TYPO3 ohne neue Abhängigkeit, fremdes JavaScript oder serverseitigen Abruf eingegebener URLs. Anbieterfreigaben und Erreichbarkeit bleiben erforderlich.",
-  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.59.0",
+  "release_notes": "## [3.60.0]\n\n- Sicherheitskorrektur im separaten Update-Dienst: transitive WebSocket-Bibliothek `ws` auf 8.23.0 festlegen (GHSA-37g9-w4hg-h9qr), ohne Wrangler oder den Veröffentlichungsprozess zu ändern.\n\n- Verlegte Veranstaltungen behalten bis zum ursprünglichen Ende den alten Termin und den Hinweis „Verlegt auf …“ in Kalender, Werbung und Event-Elementen. Ohne Endzeit gilt das Ende des ursprünglichen Veranstaltungstags. Danach automatischer Wechsel zum neuen Termin und Status „Veröffentlicht“, mit einmalig verschobenen relativen Veranstaltungszeiten.\n- Importierte Terminangaben auch während der Hinweisphase schützen; bestehende Zeitzuweisungen erhalten. Gemeinsame Umsetzung und Regressionen für Standalone, WordPress und TYPO3.",
+  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.60.0",
   "minimum_requirements": {
     "node": "22.5",
     "php": "8.2",
@@ -14,34 +14,34 @@
     "typo3": "13.4"
   },
   "compatibility": {
-    "core_version": "3.59.0",
+    "core_version": "3.60.0",
     "api_version": "1",
-    "wordpress_plugin_version": "3.59.0",
-    "typo3_extension_version": "3.59.0"
+    "wordpress_plugin_version": "3.60.0",
+    "typo3_extension_version": "3.60.0"
   },
   "components": {
     "core": {
-      "version": "3.59.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.59.0.zip?ref=v3.59.0",
-      "sha256": "c917096e5a1d7f2a8ca6ee829afb25eee59ab2a7222550630c75eb23f6bb01b0"
+      "version": "3.60.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.60.0.zip?ref=v3.60.0",
+      "sha256": "ef4efc3fe1a8ae69a16e2f6f65a43e78fdfa73547a6c016a1575293958254ef1"
     },
     "standalone": {
-      "version": "3.59.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.59.0.zip?ref=v3.59.0",
-      "sha256": "c917096e5a1d7f2a8ca6ee829afb25eee59ab2a7222550630c75eb23f6bb01b0"
+      "version": "3.60.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.60.0.zip?ref=v3.60.0",
+      "sha256": "ef4efc3fe1a8ae69a16e2f6f65a43e78fdfa73547a6c016a1575293958254ef1"
     },
     "wordpress": {
-      "version": "3.59.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.59.0.zip?ref=v3.59.0",
-      "sha256": "07b1607f90eb07405e5e6cdc9ff3ca357080d06f7c5b5769c0276299a5cdefa6",
+      "version": "3.60.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.60.0.zip?ref=v3.60.0",
+      "sha256": "b3750e51c213d9360cbc47668fa0883c39fcbd88046f128af8e51b87147870c8",
       "requires_php": "8.1",
       "requires_wordpress": "6.6",
       "tested_up_to": "7.1"
     },
     "typo3": {
-      "version": "3.59.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.59.0.zip?ref=v3.59.0",
-      "sha256": "a2d01dcf6f17b09862fa10100f499a1d25b7f52319a41a525a8e596e7de20887",
+      "version": "3.60.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.60.0.zip?ref=v3.60.0",
+      "sha256": "550d645f2bec4648ce7e7054d902b0c876d5a83774de1cf4e11bb9b9037cb312",
       "package": "casesound/kiosky",
       "requires_php": "8.2",
       "supported_typo3": [

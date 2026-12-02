@@ -56,6 +56,7 @@ final class PublicEventCalendar
         foreach($defaults as $type=>$id){$asset=is_string($id)?($assets[$id] ?? null):null;if($asset&&($src=self::safeImageUrl($asset['src'] ?? null)))$images[self::imageType((string)$type)]=$src;}
         foreach (is_array($state['events'] ?? null) ? $state['events'] : [] as $event) {
             if (!is_array($event) || !empty($event['deletedAt']) || !empty($event['archivedAt'])) continue;
+            $event=EventLifecycle::project($event);
             $status = strtolower((string)($event['status'] ?? ''));
             if (!EventLifecycle::visible($event)) continue;
             $status=EventLifecycle::status($status);

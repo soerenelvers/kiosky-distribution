@@ -165,6 +165,7 @@ final class AdvertisingService
             $document=array_replace($document,['elements'=>$elements,'responsiveLayouts'=>[$orientation=>$elements],'designOrientation'=>$orientation,'orientation'=>$orientation,'type'=>'event','width'=>$orientation==='portrait'?1080:1920,'height'=>$orientation==='portrait'?1920:1080]);
             $document['advertisingConfigHash']=hash('sha256',json_encode($document,JSON_THROW_ON_ERROR));
             $date=self::overviewDay($event['date'] ?? '');$boundary=self::overviewInstant($event['eventEnd'] ?? '',$date) ?? self::overviewInstant($event['eventStart'] ?? '',$date);
+            if(($event['status'] ?? '')==='postponed'&&empty($event['eventEnd'])&&$date!=='')$boundary=(\DateTimeImmutable::createFromFormat('!Ymd',$date,new \DateTimeZone('Europe/Berlin')))->modify('+1 day')->getTimestamp();
             $result[]=['id'=>'advertising-event:'.$orientation.':'.$event['id'],'name'=>'Werbung · '.$event['title'],'eventId'=>$event['id'],'orientation'=>$orientation,'type'=>'event','document'=>$document,'status'=>'published','endsAt'=>$boundary!==null?gmdate('c',$boundary):null,'tags'=>['Werbung','Veranstaltung',$orientation==='portrait'?'Werbung Hochkant':'Werbung quer'],'locationIds'=>$settings['locationIds'],'virtual'=>true,'automationKey'=>'advertising:event:'.$event['id'],'createdAt'=>$event['createdAt'] ?? '', 'updatedAt'=>$event['updatedAt'] ?? ''];
         }
         return $result;
@@ -205,9 +206,10 @@ final class AdvertisingService
         $select=static function()use($events,$now):array{
             $today=(new \DateTimeImmutable('@'.$now))->setTimezone(new \DateTimeZone('Europe/Berlin'))->format('Ymd');$rows=[];
             foreach($events as $event){
+                $event=EventLifecycle::project($event,$now);
                 if(!EventLifecycle::visible($event,$now))continue;
                 $date=self::overviewDay($event['date'] ?? '');$start=self::overviewInstant($event['eventStart'] ?? '',$date);$end=self::overviewInstant($event['eventEnd'] ?? '',$date);$boundary=$end ?? $start;
-                if($boundary!==null?$boundary<$now:($date===''||$date<$today))continue;
+                if(($event['status'] ?? '')!=='postponed'&&($boundary!==null?$boundary<$now:($date===''||$date<$today)))continue;
                 $order=$start ?? ($date!==''?strtotime(substr($date,0,4).'-'.substr($date,4,2).'-'.substr($date,6,2).'T00:00:00Z'):false);if($order===false)continue;
                 $rows[]=['event'=>$event,'order'=>$order];
             }
@@ -265,8 +267,9 @@ final class AdvertisingService
     {
         $types = array_flip(array_map([self::class,'normalizeType'],$settings['eventTypes']));
         $today = (new \DateTimeImmutable('@'.QualityClock::now()))->setTimezone(new \DateTimeZone('Europe/Berlin'))->format('Ymd');
-        $events = array_values(array_filter($state['events'],static function(array $event) use ($types,$today): bool {
+        $events = array_values(array_filter(array_map([EventLifecycle::class,'project'],$state['events']),static function(array $event) use ($types,$today): bool {
             if (!EventLifecycle::visible($event) || (!empty($event['sourceId'])&&!isset($types[self::normalizeType((string)($event['eventType'] ?? ''))]))) return false;
+            if(($event['status'] ?? '')==='postponed')return true;
             $date=self::overviewDay($event['date'] ?? '');$boundary=self::overviewInstant($event['eventEnd'] ?? '',$date) ?? self::overviewInstant($event['eventStart'] ?? '',$date);
             return $boundary !== null ? $boundary >= QualityClock::now() : $date >= $today;
         }));

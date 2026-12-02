@@ -41,7 +41,7 @@
       return `<img class="kiosky-calendar__event-image" src="${escapeHtml(e.imageUrl)}" alt="" loading="${detail?'eager':'lazy'}" decoding="async">`;
     };
     const ticketSoldOut=e=>e.status==='sold_out'||!/\b(?:nicht|not)\s+(?:ausverkauft|sold[ _-]*out)\b/i.test(String(e.remainingTickets??''))&&(/\b(?:ausverkauft|sold[ _-]*out)\b/i.test(String(e.remainingTickets??''))||/^(?:0(?:\s*(?:karten|tickets|restkarten))?|keine\s*(?:karten|tickets|restkarten))$/i.test(String(e.remainingTickets??'').trim()));
-    const status=e=>e.status==='postponed'?`<strong class="kiosky-calendar__status">Verlegt${e.rescheduledAt?' auf '+escapeHtml(formatDay(day(e.date),{dateStyle:'medium'})+(enabled('showTime')&&time(e.rescheduledAt)?', '+time(e.rescheduledAt)+' Uhr':'')):''}</strong>`:(e.status==='cancelled'||enabled('showStatus')&&ticketSoldOut(e))?`<strong class="kiosky-calendar__status">${e.status==='cancelled'?'Abgesagt':'Ausverkauft'}</strong>`:'';
+    const status=e=>e.status==='postponed'?`<strong class="kiosky-calendar__status">Verlegt${e.rescheduledAt?' auf '+escapeHtml(formatDay(new Date(e.rescheduledAt),{dateStyle:'medium',timeZone:'Europe/Berlin'})+(enabled('showTime')&&time(e.rescheduledAt)?', '+time(e.rescheduledAt)+' Uhr':'')):''}</strong>`:(e.status==='cancelled'||enabled('showStatus')&&ticketSoldOut(e))?`<strong class="kiosky-calendar__status">${e.status==='cancelled'?'Abgesagt':'Ausverkauft'}</strong>`:'';
     const ticket=e=>{
       if(!enabled('showTickets')||e.status==='cancelled')return '';
       const links=Array.isArray(e.ticketLinks)&&e.ticketLinks.length?e.ticketLinks.slice(0,10):e.ticketUrl?[{label:'',url:e.ticketUrl}]:[];

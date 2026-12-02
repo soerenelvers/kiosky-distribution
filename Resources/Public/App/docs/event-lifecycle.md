@@ -5,7 +5,7 @@
 | Entwurf | Vollständig bearbeitbar | Unsichtbar |
 | Veröffentlicht | Vollständig bearbeitbar | Sichtbar, bestehende Feld-/Typ-/Standortfreigaben gelten zusätzlich |
 | Abgesagt | Vollständig bearbeitbar | Sichtbar mit Status „Abgesagt“; virtuelle Werbung erhält einen Stempel, öffentliche Kalender verbergen den Ticket-Link. Die Absagekennzeichnung bleibt auch bei ausgeschalteter allgemeiner Statusanzeige sichtbar |
-| Verlegt (ab 3.58.0) | „Verlegt auf“ mit neuem Datum und Beginn erforderlich | Sichtbar und nach dem neuen Termin sortiert; Kalender und automatische Werbung zeigen „Verlegt“ |
+| Verlegt (ab 3.58.0) | „Verlegt auf“ mit neuem Datum und Beginn erforderlich | Bis zum ursprünglichen Ende am alten Termin sichtbar mit „Verlegt auf …“; danach neuer Termin und „Veröffentlicht“ |
 | Archiviert | Bleibt in der Liste; bearbeitbar und als Vorlage/Kopie nutzbar | Unsichtbar |
 | Gelöscht | Nur Name, Datum, Kennung/Herkunft und technische Zeitstempel; schreibgeschützt | Unsichtbar |
 
@@ -62,12 +62,21 @@ Veranstaltungen werden im Auswahlhinweis kenntlich gemacht.
 
 In der Programmverwaltung eine bestehende Veranstaltung öffnen, Status **Verlegt**
 wählen und **Verlegt auf** mit Datum und Uhrzeit (Europe/Berlin) ausfüllen.
-Der neue Termin ersetzt Datum und Beginn. Einlass, Ende, Pause, Aufbau und
-Abendkassenbeginn werden um denselben Zeitabstand verschoben; wiederholtes
+Ab 3.60.0 bleiben Datum, Beginn und die weiteren Zeiten zunächst unverändert.
+Kalender und Werbung zeigen den ursprünglichen Termin mit **Verlegt auf …**.
+Erst nach dem ursprünglichen Veranstaltungsende (ohne Endzeit: Ende des ganzen
+Veranstaltungstags in Europe/Berlin) werden Datum und Beginn auf den neuen Termin
+umgestellt und der Status wird **Veröffentlicht**. Die Umschaltung erfolgt beim
+nächsten Abruf automatisch, auch ohne geöffnetes Backend. Einlass, Ende, Pause,
+Aufbau und Abendkassenbeginn werden dabei um denselben Zeitabstand verschoben; wiederholtes
 Speichern verschiebt nichts erneut. Bestehende getrennte Ablaufpunkte und
 Display-Zeitzuweisungen bleiben unverändert und müssen bei Bedarf angepasst werden.
 Bei importierten Veranstaltungen werden die geänderten Felder vor Überschreiben
-durch den nächsten Import geschützt. Nach Ablauf des neuen Endes wird archiviert.
+durch den nächsten Import geschützt, auch solange sie noch auf dem alten Termin
+stehen. Nach Ablauf des neuen Endes wird archiviert. Bereits in 3.58/3.59 sofort
+verschobene Datensätze bleiben erhalten: Der ursprüngliche Termin ist darin nicht
+mehr gespeichert und wird nicht erfunden. Für einen Hinweis am alten Termin müssen
+die ursprünglichen Veranstaltungszeiten einmalig wieder eingetragen werden.
 
 In Slides und Vorlagen stehen **Verlegt auf**, **Verlegt auf: Datum** und
 **Verlegt auf: Uhrzeit** zur Auswahl. Stempeltext zum Beispiel:
