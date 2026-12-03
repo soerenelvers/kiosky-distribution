@@ -10,6 +10,7 @@ final class SensitiveData
             '~(https?://)[^\s/:@]+:[^\s/@]+@~i'=>'$1[REDACTED]@',
             '~([?&](?:access[_-]?token|api[_-]?key|key|token|secret|password|client_secret)=)[^&#\s]+~i'=>'$1[REDACTED]',
             '~((?:["\']?(?:access[_-]?token|refresh[_-]?token|api[_-]?key|password|passwd|secret|client_secret|authorization|cookie)["\']?)\s*[:=]\s*)(?:"[^"\r\n]*"|\'[^\'\r\n]*\'|[^\s,;&]+)~i'=>'$1[REDACTED]',
+            '~\bppk_[a-f0-9]{64}\b~i'=>'[REDACTED]',
             '~\bkiosky_[a-f0-9]{16}_[A-Za-z0-9_-]{43}\b~'=>'[REDACTED]',
             '~\bgh[pousr]_[A-Za-z0-9]{16,}\b~'=>'[REDACTED]',
         ];

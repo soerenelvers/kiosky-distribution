@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "source_commit": "97912ca90687e73adaac0aa1724558b68838042e",
+  "source_commit": "12ab2d3c796580b80ba2b8f58c4f1b235502caa0",
   "product": "kiosky",
-  "version": "3.61.0",
-  "released_at": "2026-12-03T07:53:10.503Z",
+  "version": "3.62.0",
+  "released_at": "2026-12-03T20:00:21.273Z",
   "channel": "stable",
-  "release_notes": "## [3.61.0]\n\n- Gemeinsame Verwaltung der Veranstaltungsarten und Standardbilder unter Einstellungen → Veranstaltungen und Werbung: neue Art anlegen, Namen/Bild bearbeiten, Standardbild entfernen und Art löschen. Native Medienauswahl in WordPress und TYPO3, eigene Mediathek in Standalone.\n- Optional bestehende Veranstaltungen mit umbenennen und die neue Art gegen erneutes Überschreiben beim Import schützen. Löschen entfernt nur Auswahl und Standardbild-Zuordnung; Veranstaltungen, eigene Bilder und Zeitzuweisungen bleiben erhalten.\n- Standardbilder unabhängig vom Werbefilter speichern; Arten ohne Veranstaltungen und gelöschte Auswahleinträge bleiben über Neuladen und vollständige Systemumzüge konsistent. Bedienung für Smartphone, Tablet und Desktop.",
-  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.61.0",
+  "release_notes": "## [3.62.0]\n\n- Veranstaltungsarten getrennt für Werbung und Website-Kalender freigeben. Die Werbeauswahl berücksichtigt manuelle und importierte Termine; interne Arten wie Tagung können aus beiden öffentlichen Wegen ausgeblendet und trotzdem gezielt an ParkPay übergeben werden. Umbenennung und Löschung erhalten bestehende Sichtbarkeitssperren.\n\n- ParkPay-Schnittstelle für Standalone, WordPress und TYPO3: Veranstaltungen und importierte Termine freiwillig auswählen, Preis, Freischaltung, separaten Parkzeitraum, Aktivstatus sowie Standort/Vorlage im Veranstaltungseditor festlegen.\n- Verschlüsselte serverseitige Schlüssel, geprüfte HTTPS-Ziele mit DNS-Pinning und Redirect-Sperre, zwischengespeicherter Katalog, dauerhafte atomare Versandwarteschlange mit stabilen IDs, Revisionen, identischen begrenzten Wiederholungen und bewusster Konfliktklärung. Deaktivierungen überleben lokale Löschungen.\n- Bestätigte öffentliche ParkPay-Buchungslinks und lokale QR-Codes als Veranstaltungsfelder; keine Schlüssel oder Verwaltungslinks an Player. QR-Darstellung passt auch in rechteckige Elementrahmen. Responsive Bedienung, getrennte Hintergrundjobs und Erhalt der Zuordnungen bei verschlüsselten Systemumzügen.",
+  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.62.0",
   "minimum_requirements": {
     "node": "22.5",
     "php": "8.2",
@@ -14,34 +14,34 @@
     "typo3": "13.4"
   },
   "compatibility": {
-    "core_version": "3.61.0",
+    "core_version": "3.62.0",
     "api_version": "1",
-    "wordpress_plugin_version": "3.61.0",
-    "typo3_extension_version": "3.61.0"
+    "wordpress_plugin_version": "3.62.0",
+    "typo3_extension_version": "3.62.0"
   },
   "components": {
     "core": {
-      "version": "3.61.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.61.0.zip?ref=v3.61.0",
-      "sha256": "3dd67b16640c177cd829121da87de09bb5bfa1f85fb6e1f91cdd65a279b5b9ec"
+      "version": "3.62.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.62.0.zip?ref=v3.62.0",
+      "sha256": "1956ba488af826334fd88fa536e7f61f80dbe9f8bc5e7ef9fd151234ede196ac"
     },
     "standalone": {
-      "version": "3.61.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.61.0.zip?ref=v3.61.0",
-      "sha256": "3dd67b16640c177cd829121da87de09bb5bfa1f85fb6e1f91cdd65a279b5b9ec"
+      "version": "3.62.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.62.0.zip?ref=v3.62.0",
+      "sha256": "1956ba488af826334fd88fa536e7f61f80dbe9f8bc5e7ef9fd151234ede196ac"
     },
     "wordpress": {
-      "version": "3.61.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.61.0.zip?ref=v3.61.0",
-      "sha256": "726f5ae1d8359f53c503a2b3851b12e724161424f24bc6f840b5960d43fde7bc",
+      "version": "3.62.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.62.0.zip?ref=v3.62.0",
+      "sha256": "3d25e3b6dec10983e70a89fbb372be6cf3bcbb855cdfbc3483c5ef3e3d07e768",
       "requires_php": "8.1",
       "requires_wordpress": "6.6",
       "tested_up_to": "7.1"
     },
     "typo3": {
-      "version": "3.61.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.61.0.zip?ref=v3.61.0",
-      "sha256": "be6c47116ee89df7081e680a45cac32b25fed473e1cc8655646c7e13baecd5f2",
+      "version": "3.62.0",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.62.0.zip?ref=v3.62.0",
+      "sha256": "dc6b31c5813215afcf31b30477c66a75f4b1bcdf4d48d5501b980886ef6039b6",
       "package": "casesound/kiosky",
       "requires_php": "8.2",
       "supported_typo3": [

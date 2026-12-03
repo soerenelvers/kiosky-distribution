@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 namespace Kiosky\Core;
+require_once __DIR__.'/EventTypeCatalog.php';
 require_once __DIR__.'/EventLifecycle.php';
 require_once __DIR__.'/EventImageEdit.php';
 require_once __DIR__.'/TicketLinks.php';
@@ -55,7 +56,7 @@ final class PublicEventCalendar
         }
         foreach($defaults as $type=>$id){$asset=is_string($id)?($assets[$id] ?? null):null;if($asset&&($src=self::safeImageUrl($asset['src'] ?? null)))$images[self::imageType((string)$type)]=$src;}
         foreach (is_array($state['events'] ?? null) ? $state['events'] : [] as $event) {
-            if (!is_array($event) || !empty($event['deletedAt']) || !empty($event['archivedAt'])) continue;
+            if (!is_array($event) || !empty($event['deletedAt']) || !empty($event['archivedAt']) || !EventTypeCatalog::visibility($state,(string)($event['eventType']??''),'calendar')) continue;
             $event=EventLifecycle::project($event);
             $status = strtolower((string)($event['status'] ?? ''));
             if (!EventLifecycle::visible($event)) continue;

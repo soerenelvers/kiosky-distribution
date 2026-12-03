@@ -72,7 +72,7 @@ final class AdvertisingService
             $settings['interstitialIntervals'][$orientation]=$values;
             foreach($ids as $id){$slide=is_string($id)?self::find($state['slides'],$id):null;if(!$slide||!empty($slide['deletedAt'])||!empty($slide['archivedAt']))throw new RuntimeException('Eine ausgewählte Zwischenslide wurde nicht gefunden.',422);}
         }
-        $state['advertisingSettings'] = $settings;
+        $state['advertisingSettings'] = $settings;EventTypeCatalog::setAdvertisingVisibility($state,$settings['eventTypes'],($input['typeVisibilityExplicit']??false)===true);
         if($settings['enabled']&&!$previous['enabled']){foreach($state['channels'] as &$channel)if(in_array($channel['automationKey'] ?? '',['advertising:channel','advertising:channel:portrait'],true))$channel['status']='published';unset($channel);}
     }
 
@@ -268,8 +268,8 @@ final class AdvertisingService
     {
         $types = array_flip(array_map([self::class,'normalizeType'],$settings['eventTypes']));
         $today = (new \DateTimeImmutable('@'.QualityClock::now()))->setTimezone(new \DateTimeZone('Europe/Berlin'))->format('Ymd');
-        $events = array_values(array_filter(array_map([EventLifecycle::class,'project'],$state['events']),static function(array $event) use ($types,$today): bool {
-            if (!EventLifecycle::visible($event) || (!empty($event['sourceId'])&&!isset($types[self::normalizeType((string)($event['eventType'] ?? ''))]))) return false;
+        $events = array_values(array_filter(array_map([EventLifecycle::class,'project'],$state['events']),static function(array $event) use ($types,$today,$state): bool {
+            if (!EventLifecycle::visible($event) || !EventTypeCatalog::visibility($state,(string)($event['eventType']??''),'advertising',empty($event['sourceId'])||isset($types[self::normalizeType((string)($event['eventType']??''))]))) return false;
             if(($event['status'] ?? '')==='postponed')return true;
             $date=self::overviewDay($event['date'] ?? '');$boundary=self::overviewInstant($event['eventEnd'] ?? '',$date) ?? self::overviewInstant($event['eventStart'] ?? '',$date);
             return $boundary !== null ? $boundary >= QualityClock::now() : $date >= $today;

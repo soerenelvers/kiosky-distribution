@@ -7,7 +7,7 @@ use RuntimeException;
 /** Root-provisioned trust; signed last-good grants survive transport failures. */
 final class LicenseClient
 {
-    public const MODULES=['dashboard','events','channels','menus','advertising','media','displays','schedule','operations','integrations','easyjob','crewbrain','api','updates'];
+    public const MODULES=['dashboard','events','channels','menus','advertising','media','displays','schedule','operations','integrations','easyjob','crewbrain','parkpay','api','updates'];
     public function __construct(private readonly ?Crypto $crypto=null,private readonly string $platform='cms',private readonly string $version='unknown',private readonly ?\Closure $transport=null){}
     private static function setting(string $name): string{return (string)(defined($name)?constant($name):(getenv($name) ?: ''));}
     public static function managed(): bool{return self::setting('KIOSKY_LICENSE_SERVER_URL')!=='' || self::setting('KIOSKY_LICENSE_PUBLIC_KEY')!=='';}
@@ -45,6 +45,7 @@ final class LicenseClient
         if(str_starts_with($path,'/api/reports/'))return ['advertising'];
         if(preg_match('#^/api/(auth|health|settings/licensing|settings/features|users|audit-logs|content-transfer)(/|$)#',$path)||str_starts_with($path,'/api/player/'))return [];
         if($path==='/api/v1'||str_starts_with($path,'/api/v1/'))return array_merge(['api'],self::required(preg_replace('#^/api/v1#','/api',$path)));
+        if(preg_match('#/parkpay(/|$)#',$path))return ['integrations','parkpay','events'];
         foreach(['easyjob','crewbrain'] as $p)if(preg_match('#/'.$p.'(/|$)#',$path))return ['integrations',$p];
         if(preg_match('#^/api/event-automation(/|$)#',$path))return ['events','schedule','operations','channels','displays'];
         if(preg_match('#^/api/preset-triggers(/|$)#',$path))return ['schedule','operations'];
@@ -53,7 +54,7 @@ final class LicenseClient
     }
     public function assertPath(array $state,string $path): void{if(!$this->allows($state,...self::required($path)))throw new RuntimeException('Dieses Modul ist durch die Lizenz nicht freigeschaltet.',403);}
     public static function feature(string $key): ?string{return $key==='content'||str_starts_with($key,'editor_')?'channels':($key==='presets_warnings'?'operations':(in_array($key,self::MODULES,true)?$key:null));}
-    public function features(array $state): array{$flags=$state['featureSettings'] ?? [];foreach(array_unique([...self::MODULES,'content','presets_warnings',...array_keys($flags)]) as $key){$module=self::feature($key);if($module&&!$this->allows($state,$module))$flags[$key]=false;}if(!$this->allows($state,'integrations')){$flags['crewbrain']=false;$flags['easyjob']=false;}if(!$this->allows($state,'events'))foreach(['editor_event','editor_event-table','editor_event-field','editor_event-stamp','editor_event-overview'] as $key)$flags[$key]=false;if(!$this->allows($state,'media'))foreach(['editor_image','editor_video'] as $key)$flags[$key]=false;return $flags;}
+    public function features(array $state): array{$flags=$state['featureSettings'] ?? [];foreach(array_unique([...self::MODULES,'content','presets_warnings',...array_keys($flags)]) as $key){$module=self::feature($key);if($module&&!$this->allows($state,$module))$flags[$key]=false;}if(!$this->allows($state,'integrations')){$flags['crewbrain']=false;$flags['easyjob']=false;$flags['parkpay']=false;}if(!$this->allows($state,'events'))foreach(['editor_event','editor_event-table','editor_event-field','editor_event-stamp','editor_event-overview'] as $key)$flags[$key]=false;if(!$this->allows($state,'media'))foreach(['editor_image','editor_video'] as $key)$flags[$key]=false;return $flags;}
     public function status(array $state): array {
         $client=$this->stored($state);$fingerprint='';try{$key=self::authority()[1];$der=base64_decode(preg_replace('/-----[^-]+-----|\s/','',$key));$fingerprint=hash('sha256',$der);}catch(\Throwable){}
         return ['mode'=>self::managed()?'managed':'staged','serverUrl'=>self::setting('KIOSKY_LICENSE_SERVER_URL'),'fingerprint'=>$fingerprint,'configured'=>$fingerprint!=='','masterAvailable'=>false,'instanceId'=>$client['instanceId'] ?? null,'name'=>$client['name'] ?? 'Kiosky','hasLicenseKey'=>!empty($client['licenseKey']),'modules'=>$this->grants($state),'catalog'=>self::MODULES,'lastSuccess'=>$client['lastSuccess'] ?? null,'lastAttempt'=>$client['lastAttempt'] ?? null,'error'=>$client['error'] ?? '', 'intervalMinutes'=>15,'offlinePolicy'=>'last-valid-indefinitely'];
@@ -76,6 +77,7 @@ final class LicenseClient
     public function isDue(array $state): bool{if(!self::managed())return false;$client=$this->stored($state);return !empty($client['licenseKey'])&&microtime(true)*1000-($client['lastAttempt'] ?? 0)>=900000;}
     public function synchronizationKey(array $state): string{return hash('sha256',$this->platform."\0".self::setting('KIOSKY_LICENSE_SERVER_URL')."\0".($this->stored($state)['instanceId'] ?? ''));}
     public function runDue(array &$state): bool{if(!$this->isDue($state))return false;$this->synchronize($state);return true;}
+    private static function withoutParkPay(mixed $v):mixed{if(!is_array($v))return $v;unset($v['parkpayOffers'],$v['parkpayBookingUrl'],$v['parkpayDisplayUrl']);return array_map(self::withoutParkPay(...),$v);}
     private static function withoutEventOverviews(mixed $value): mixed {
         if(!is_array($value))return $value;
         foreach($value as $key=>$item)$value[$key]=($value['type'] ?? '')==='event-overview'&&$key==='events'?[]:self::withoutEventOverviews($item);
@@ -87,6 +89,6 @@ final class LicenseClient
         $revision=hash('sha256',json_encode([$value['contentRevision'] ?? '',$allowed]));$value=array_replace($value,['slides'=>$slides,'licenseBlocked'=>$blocked||(!empty($value['slides'])&&!$slides),'contentRevision'=>$revision]);
         if($blocked){foreach(['channel','directSlide','assignment','matrix'] as $key)$value[$key]=null;}elseif(!$enabled($value['directSlide'] ?? null))$value['directSlide']=null;
         if($blocked||!in_array('operations',$allowed,true))$value['warning']=$value['emergency']=null;
-        if(isset($value['playbackSync']))$value['playbackSync']['key'].=':license:'.$revision;return in_array('events',$allowed,true)?$value:self::withoutEventOverviews($value);
+        if(isset($value['playbackSync']))$value['playbackSync']['key'].=':license:'.$revision;if(!in_array('parkpay',$allowed,true)||!in_array('integrations',$allowed,true))$value=self::withoutParkPay($value);return in_array('events',$allowed,true)?$value:self::withoutEventOverviews($value);
     }
 }

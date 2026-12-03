@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace Kiosky\Core;
 use RuntimeException;
 require_once __DIR__.'/TicketLinks.php';
+require_once __DIR__.'/ParkPay.php';
 require_once __DIR__.'/EventAutomation.php';
 require_once __DIR__.'/FontStorage.php';
 require_once __DIR__.'/MediaUpload.php';
@@ -13,8 +14,8 @@ final class SystemMigration
     public const FORMAT='kiosky-system-migration';
     public const LIMIT=128000000;
     public const COLLECTIONS=['events','eventSchedules','slides','slideVersions','templates','channels','locations','groups','displays','matrices','schedules','assignments','presets','warningTemplates','warnings','presetTriggers','presetTriggerRuns','mediaFolders','mediaAssets'];
-    public const SETTINGS=['featureSettings','scheduleTargetOrder','eventTypeCatalog','eventEditorSettings','eventTemplates','publicCalendarSettings','advertisingSettings','menuSettings','menuShare','navigationOrder','titleExclusions','fonts','playerHealthSettings','eventAutomation'];
-    public const EXTRA=['users','apiUsers','menuAccess','contentChannelAccess','menuSubscriptions','dwd','dwdPresentations','presetHandoffs','crewbrain','easyjob','activeEventSource','externalSources','trash','playerPairings'];
+    public const SETTINGS=['parkpayState','featureSettings','scheduleTargetOrder','eventTypeCatalog','eventEditorSettings','eventTemplates','publicCalendarSettings','advertisingSettings','menuSettings','menuShare','navigationOrder','titleExclusions','fonts','playerHealthSettings','eventAutomation'];
+    public const EXTRA=['users','apiUsers','menuAccess','contentChannelAccess','menuSubscriptions','dwd','dwdPresentations','presetHandoffs','crewbrain','easyjob','parkpayCredential','activeEventSource','externalSources','trash','playerPairings'];
     private const AAD='kiosky-system-migration:1';
     private static function password(mixed $value):string{if(!is_string($value)||strlen($value)<12||strlen($value)>256)throw new RuntimeException('Das Paketpasswort muss 12 bis 256 UTF-8-Bytes lang sein.',422);return $value;}
     private static function bytes(mixed $value,?int $length=null):string
@@ -94,6 +95,9 @@ final class SystemMigration
         }unset($asset);
         $fontFiles=[];foreach($state['fonts'] as &$font){if(!$fontData)throw new RuntimeException('Die private Schriftablage ist nicht verfügbar.',503);$file=$fontData($font['id']);$fontFiles[]=['id'=>$font['id'],'data'=>$file['data']];unset($font['assetId']);}unset($font);
         if(!empty($state['menuShare']['passwordHash']))$state['menuShare']['passwordAlgorithm']??='pbkdf2-sha256-600000-32';
+        if(empty($state['parkpayState']['version']))$state['parkpayState']=ParkPay::blank();
+        if(!$credentials)unset($state['parkpayCredential']);
+        if(empty($state['parkpayCredential']['key']))$state['parkpayState']['config']['enabled']=false;
         if(!$credentials){foreach($state['displays'] as &$display)unset($display['playerKey']);unset($display);foreach($state['apiUsers'] as &$user){unset($user['tokenHash']);$user['status']='revoked';}unset($user);$state['menuShare']=array_replace((array)$state['menuShare'],['enabled'=>false,'passwordHash'=>'','salt'=>'','secret'=>'']);}
         foreach(['crewbrain','easyjob'] as $provider){$state[$provider]??=['config'=>[],'mapping'=>[]];unset($state[$provider]['syncLogs']);unset($state[$provider]['config']['encryptedCredential'],$state[$provider]['config']['encryptedCredentials']);if(!$credentials){unset($state[$provider]['config']['credential'],$state[$provider]['config']['credentials']);$state[$provider]['config']['syncEnabled']=false;}}
         return ['schema'=>1,'id'=>bin2hex(random_bytes(16)),'exportedAt'=>gmdate('c'),'source'=>['platform'=>$platform,'version'=>$version],'includeCredentials'=>$credentials,'state'=>$state,'fontFiles'=>$fontFiles,'userCredentials'=>[],'cleanup'=>$cleanup];

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 namespace Kiosky\Core;
+require_once __DIR__.'/ParkPay.php';
+require_once __DIR__.'/ParkPayService.php';
 require_once __DIR__.'/QualityClock.php';
 require_once __DIR__.'/PlayerConnections.php';
 
@@ -70,6 +72,7 @@ final class Api
         private readonly ?PlaybackProofStore $proofStore = null,
         private readonly string $proofSecret = '',
         private readonly ?CustomerVault $customerVault = null,
+        private readonly ?ParkPayService $parkPay = null,
     ) {
     }
 
@@ -109,8 +112,19 @@ final class Api
             // editor and scheduler still apply lifecycle changes when needed.
             $statusOnly=preg_match('#^/api/player/[^/]+/(heartbeat|commands|proof|capture)$#D',$path)===1;
             $lifecycleChanged=!$statusOnly&&!str_starts_with($path,'/api/content-transfer/migration/')&&!preg_match('#^/api/displays/[^/]+/simulate$#',$path)&&EventLifecycle::synchronize($state);
+            foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
+            if(!empty($state['parkpayState']['links'])&&$this->license()->allows($state,'parkpay')&&$this->license()->allows($state,'integrations'))foreach($state['events'] as &$parkEvent)$parkEvent=array_replace($parkEvent,ParkPay::publicLinks($state['parkpayState'],$parkEvent['id']));unset($parkEvent);
             $historyBefore=$state;
+            $parkpayInput=null;if(in_array($method,['POST','PUT'],true)&&preg_match('#^/api/events(?:/[^/]+)?$#',$path)&&array_key_exists('parkpay',$body)){
+                $this->assertRolePermission($method,$path);$this->license()->assertPath($state,'/api/integrations/parkpay');
+                if(!is_array($body['parkpay']))throw new RuntimeException('Ungültige ParkPay-Eingaben.',422);$parkpayInput=$body['parkpay'];unset($body['parkpay']);
+            }
             $result = $this->route($state, $method, $path, $body, $playerKey);
+            if($parkpayInput!==null&&$result[0]<300&&isset($result[1]['event'])){
+                $ev=$result[1]['event'];$state['parkpayState']??=ParkPay::blank();if(empty($ev['deletedAt'])&&($ev['status']??'')!=='removed')ParkPay::select($state['parkpayState'],$ev,(string)($parkpayInput['occurrenceId']??$ev['id']),$parkpayInput);$result[2]=true;
+            }
+            if(($lifecycleChanged||$result[2]&&preg_match('#^/api/(events|integrations/(easyjob|crewbrain)/import|content-transfer|trash)(/|$)#',$path))&&!empty($state['parkpayState']['links'])&&!$statusOnly){ParkPay::capture($state['parkpayState'],$state['events']);if($parkpayInput!==null){$key=$ev['id'].':'.($parkpayInput['occurrenceId']??$ev['id']);if(!empty($state['parkpayState']['links'][$key]['validationError']))throw new RuntimeException($state['parkpayState']['links'][$key]['validationError'],422);}}
+
             if(preg_match('#^/api/(?:player/[^/]+/state|displays/[^/]+/output)$#',$path)&&$method==='GET'){
                 if(str_starts_with($path,'/api/player/'))$result[1]=$this->license()->playback($state,$result[1]);
                 if($this->store instanceof CmsMediaStateStore){
@@ -125,6 +139,7 @@ final class Api
             }
             if ($result[2] && preg_match('#^/api/(events|slides|templates|trash|integrations/(easyjob|crewbrain)/import)(?:/|$)#',$path) && !empty($state['advertisingSettings']['enabled'])) $this->synchronizeAdvertising($state);
             if($result[2]&&$method!=='GET'&&!str_starts_with($path,'/api/player/')&&!str_starts_with($path,'/api/content-transfer/'))ContentHistory::capture($state,$historyBefore,(string)($this->identity['name']??$this->identity['id']));
+            foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
             if ($result[2] || $lifecycleChanged) {
                 $state['updatedAt'] = $this->now();
                 $migrationSaving=!empty($state['_migrationSaving']);unset($state['_migrationSaving']);
@@ -174,6 +189,18 @@ final class Api
     }
 
     /** @return array<string,mixed> */
+    public function runParkPay():array
+    {
+        if(!$this->parkPay)return ['sent'=>0];$sent=0;
+        $scope=$this->store instanceof CmsMediaStateStore?$this->store->lightweight(true):null;try{for($i=0;$i<3;$i++){
+            $state=$this->state();if(!$this->license()->allows($state,'parkpay')||!$this->license()->allows($state,'integrations')||!$this->license()->allows($state,'events')||empty($state['parkpayState']['config']['enabled']))break;
+            $before=$state['parkpayState'];ParkPay::capture($state['parkpayState'],$state['events']);$job=ParkPay::claim($state['parkpayState']);try{if($before!==$state['parkpayState'])$this->store->save($state);}catch(StateConflict){break;}if(!$job)break;
+            [$remote,$code,$retry]=$this->parkPay->deliver($state,$job);
+            for($attempt=0;$attempt<3;$attempt++){try{$latest=$this->state();ParkPay::finish($latest['parkpayState'],$job,$remote,$code,$retry);$this->store->save($latest);break;}catch(StateConflict){}}
+            $sent++;if(in_array($code,[401,403],true))break;
+        }return ['sent'=>$sent];}finally{if($scope!==null&&$this->store instanceof CmsMediaStateStore)$this->store->lightweight($scope);}
+    }
+
     public function runScheduledTasks(): array
     {
         $state = $this->state();
@@ -194,6 +221,7 @@ final class Api
         if($presetTriggerRuns){$summary['ran']=true;$summary['presetTriggerRuns']=$presetTriggerRuns;}
         if($menuChecks){$summary['ran']=true;$summary['menuChecks']=$menuChecks;}
         if ($summary['ran']) {
+            if(!empty($state['parkpayState']['links']))ParkPay::capture($state['parkpayState'],$state['events']);
             $state['updatedAt'] = $this->now();
             $this->store->save($state);
         }
@@ -356,6 +384,23 @@ final class Api
         }
 
         $this->assertRolePermission($method, $path);
+        if(str_starts_with($path,'/api/integrations/parkpay')){
+            if(($this->identity['role']??'')!=='admin'||!$this->user()['canManageSettings'])throw new RuntimeException('Administratorrechte erforderlich.',403);
+            $this->license()->assertPath($state,'/api/integrations/parkpay');if(!$this->parkPay)throw new RuntimeException('ParkPay-Dienst nicht eingerichtet.',503);
+            if($path==='/api/integrations/parkpay/test'&&$method==='POST')return $this->ok($this->parkPay->test($state),true);
+            if($path==='/api/integrations/parkpay'&&$method==='GET')return $this->ok($this->parkPay->view($state));
+            if($path==='/api/integrations/parkpay'&&$method==='PUT')return $this->ok($this->parkPay->configure($state,$body),true);
+            throw new RuntimeException('Methode nicht erlaubt.',405);
+        }
+        if(preg_match('#^/api/events/([^/]+)/parkpay(?:/(retry|reconcile|resolve))?$#',$path,$pm)){
+            $this->license()->assertPath($state,'/api/integrations/parkpay');$id=rawurldecode($pm[1]);$state['parkpayState']??=ParkPay::blank();$s=&$state['parkpayState'];$occ=(string)($body['occurrenceId']??$id);$key=$id.':'.$occ;
+            if($method==='GET'&&empty($pm[2]))return $this->ok(ParkPay::view($s,$id));
+            if($method==='PUT'&&empty($pm[2])){ParkPay::select($s,$this->required($state['events'],$id,'Veranstaltung'),$occ,$body);ParkPay::capture($s,$state['events']);if(!empty($s['links'][$key]['validationError']))throw new RuntimeException($s['links'][$key]['validationError'],422);return $this->ok(ParkPay::view($s,$id),true);}
+            if($method==='POST'&&($pm[2]??'')==='resolve'){if(($this->identity['role']??'')!=='admin'||!$this->user()['canManageSettings'])throw new RuntimeException('Administratorrechte erforderlich.',403);if(($body['useLocal']??false)!==true)throw new RuntimeException('Bewusste Übernahme bestätigen.',422);ParkPay::resolve($s,$id,$occ,$body['observedRevision']??null);ParkPay::capture($s,$state['events']);return $this->ok(ParkPay::view($s,$id),true);}
+            if($method==='POST'&&($pm[2]??'')==='retry'){if(!isset($s['links'][$key]))throw new RuntimeException('Zuordnung fehlt.',404);if(!empty($s['links'][$key]['blocked']))throw new RuntimeException('Verbindung oder Konflikt zuerst manuell klären.',409);foreach($s['outbox'] as $msg)if($msg['externalId']===$s['links'][$key]['externalId']&&$msg['leaseUntil']>microtime(true)*1000)throw new RuntimeException('Versand läuft; später wiederholen.',409);foreach($s['outbox'] as &$msg)if($msg['externalId']===$s['links'][$key]['externalId']&&$msg['revision']>$s['links'][$key]['accepted']&&$msg['state']!=='done'){$msg['state']='pending';$msg['attempts']=0;$msg['notBefore']=0;}unset($msg);return $this->ok(ParkPay::view($s,$id),true);}
+            if($method==='POST'&&($pm[2]??'')==='reconcile'&&$this->parkPay){$view=$this->parkPay->reconcile($state,$id,$occ);$status=$view['_status']??200;unset($view['_status']);return [$status,$view,true];}
+            throw new RuntimeException('Methode nicht erlaubt.',405);
+        }
         $designer=($this->identity['role'] ?? '')==='designer';$actorId=(string)$this->identity['id'];
         if($path==='/api/settings/player-health'){
             $this->license()->assertPath($state,'/api/displays');if(!$this->user()['canManageSettings'])throw new RuntimeException('Keine Einstellungsrechte.',403);
@@ -538,6 +583,7 @@ final class Api
                     if(!empty($source['easyjob']['config']['encryptedCredentials'])){if(!$this->easyJob)throw new RuntimeException('Der easyjob-Dienst ist nicht verfügbar.',503);$source['easyjob']['config']=$this->easyJob->migrationConfiguration($source['easyjob']['config']);}
                 }
                 if(!empty($source['fonts'])&&!$this->canReadFonts)throw new RuntimeException('Keine Berechtigung zum Export eigener Schriften.',403);
+                if($credentials&&!empty($state['parkpayEncrypted'])&&$this->proofSecret!=='')$source['parkpayCredential']=(new Crypto($this->proofSecret))->decrypt($state['parkpayEncrypted']);
                 $payload=SystemMigration::snapshot($source,$this->platform,$this->version,$users,$credentials,$this->store instanceof CmsMediaStateStore?fn(array $asset):string=>$this->store->exportAssetData($asset,SystemMigration::LIMIT):null,fn(string $id):array=>$this->fontFile($state,$id));
                 $package=SystemMigration::seal($payload,$body['password'] ?? null);$this->audit($state,'system_migration.exported',$payload['id']);return $this->ok($package,true);
             }
@@ -551,6 +597,8 @@ final class Api
                 $crew=$staged['crewbrain']['config'] ?? [];$easy=$staged['easyjob']['config'] ?? [];
                 if(!empty($crew['baseUrl']))$staged['crewbrain']['config']=$this->crewBrain()->saveConfig([],$crew);
                 if(!empty($easy['baseUrl'])){if(!$this->easyJob)throw new RuntimeException('Der easyjob-Dienst ist nicht verfügbar.',503);$staged['easyjob']['config']=$this->easyJob->saveConfig([],array_replace($easy,$easy['credentials'] ?? []));}
+                if(!empty($staged['parkpayState']['outbox']))foreach($staged['parkpayState']['outbox'] as &$msg){$msg['token']='';$msg['leaseUntil']=0;if($msg['state']==='leased')$msg['state']='pending';}unset($msg);
+                unset($staged['parkpayEncrypted']);if(!empty($staged['parkpayCredential']['key'])){if($this->proofSecret==='')throw new RuntimeException('CMS-Schlüssel für ParkPay-Umzug nicht verfügbar.',503);$staged['parkpayEncrypted']=(new Crypto($this->proofSecret))->encrypt($staged['parkpayCredential']);}unset($staged['parkpayCredential']);
                 unset($staged['crewbrain']['config']['credential'],$staged['easyjob']['config']['credentials']);
                 if(!empty($staged['menuShare']['passwordHash']))$staged['menuShare']['secret']=bin2hex(random_bytes(32));
                 $staged['_migrationSaving']=true;$state=$staged;$this->audit($state,'system_migration.imported',$payload['id']);return $this->created(['imported'=>$result]);
