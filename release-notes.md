@@ -1,6 +1,5 @@
-## [3.60.0]
+## [3.61.0]
 
-- Sicherheitskorrektur im separaten Update-Dienst: transitive WebSocket-Bibliothek `ws` auf 8.23.0 festlegen (GHSA-37g9-w4hg-h9qr), ohne Wrangler oder den Veröffentlichungsprozess zu ändern.
-
-- Verlegte Veranstaltungen behalten bis zum ursprünglichen Ende den alten Termin und den Hinweis „Verlegt auf …“ in Kalender, Werbung und Event-Elementen. Ohne Endzeit gilt das Ende des ursprünglichen Veranstaltungstags. Danach automatischer Wechsel zum neuen Termin und Status „Veröffentlicht“, mit einmalig verschobenen relativen Veranstaltungszeiten.
-- Importierte Terminangaben auch während der Hinweisphase schützen; bestehende Zeitzuweisungen erhalten. Gemeinsame Umsetzung und Regressionen für Standalone, WordPress und TYPO3.
+- Gemeinsame Verwaltung der Veranstaltungsarten und Standardbilder unter Einstellungen → Veranstaltungen und Werbung: neue Art anlegen, Namen/Bild bearbeiten, Standardbild entfernen und Art löschen. Native Medienauswahl in WordPress und TYPO3, eigene Mediathek in Standalone.
+- Optional bestehende Veranstaltungen mit umbenennen und die neue Art gegen erneutes Überschreiben beim Import schützen. Löschen entfernt nur Auswahl und Standardbild-Zuordnung; Veranstaltungen, eigene Bilder und Zeitzuweisungen bleiben erhalten.
+- Standardbilder unabhängig vom Werbefilter speichern; Arten ohne Veranstaltungen und gelöschte Auswahleinträge bleiben über Neuladen und vollständige Systemumzüge konsistent. Bedienung für Smartphone, Tablet und Desktop.

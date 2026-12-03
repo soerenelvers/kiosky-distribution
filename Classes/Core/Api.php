@@ -28,6 +28,7 @@ require_once __DIR__.'/PresetTriggers.php';
 require_once __DIR__.'/EventAutomation.php';
 require_once __DIR__.'/PresetTimerActions.php';
 require_once __DIR__.'/EventEditorSettings.php';
+require_once __DIR__.'/EventTypeCatalog.php';
 require_once __DIR__.'/EventReuse.php';
 require_once __DIR__.'/EventImageEdit.php';
 require_once __DIR__.'/AdvertisingVideo.php';
@@ -583,7 +584,7 @@ final class Api
             $snapshot=$this->eventReuseSnapshot($state,rawurldecode($match[1]),$body['input'] ?? null);$body['title']??=EventReuse::copyTitle($snapshot['input']['title']);return $this->eventReuseCreate($state,$snapshot,$body);
         }
         if ($path === '/api/events') {
-            if ($method === 'GET') return $this->ok(['data' => array_values($state['events']),'fieldSettings'=>EventEditorSettings::normalize($state['eventEditorSettings'] ?? []),'serverTime'=>$this->now()]);
+            if ($method === 'GET') return $this->ok(['data' => array_values($state['events']),'fieldSettings'=>EventEditorSettings::normalize($state['eventEditorSettings'] ?? []),'eventTypes'=>EventTypeCatalog::names($state),'serverTime'=>$this->now()]);
             if ($method === 'POST') {
                 $event = $this->saveRecord($state, 'events', $this->eventEditorBody($body));
                 $this->ensureEventChannel($state, $event);
@@ -1248,6 +1249,14 @@ final class Api
             if (($body['menus'] ?? null)===false && isset($state['menuShare'])) $state['menuShare']['secret']=bin2hex(random_bytes(32));
             $state['navigationOrder'] = $this->normalizeNavigationOrder($body['navigationOrder'] ?? $state['navigationOrder'] ?? []);
             return $this->ok(['data' => $this->license()->features($state),'licensedModules'=>$this->license()->grants($state), 'navigationOrder' => $state['navigationOrder']], true);
+        }
+        if($path==='/api/settings/event-types'){
+            if(!$this->license()->allows($state,'events')&&!$this->license()->allows($state,'advertising'))throw new RuntimeException('Veranstaltungen und Werbung sind nicht freigegeben.',403);
+            if($method==='GET')return $this->ok(['types'=>EventTypeCatalog::listing($state)]);
+            if(!in_array($method,['POST','PUT','DELETE'],true))throw new RuntimeException('Methode nicht erlaubt.',405);
+            $result=EventTypeCatalog::mutate($state,$method,$body);
+            if($this->license()->allows($state,'advertising'))$this->synchronizeAdvertising($state);
+            $this->audit($state,'events.types.updated','event_type_catalog');return $this->ok($result,true);
         }
         if ($path === '/api/settings/events' && $method === 'GET') return $this->ok(['settings'=>EventEditorSettings::normalize($state['eventEditorSettings'] ?? [])]);
         if ($path === '/api/settings/events' && $method === 'PUT') {

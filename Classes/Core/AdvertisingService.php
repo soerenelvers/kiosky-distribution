@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 namespace Kiosky\Core;
+require_once __DIR__.'/EventTypeCatalog.php';
 require_once __DIR__.'/AdvertisingVideo.php';
 require_once __DIR__.'/QualityClock.php';
 require_once __DIR__.'/EventLifecycle.php';
@@ -78,7 +79,7 @@ final class AdvertisingService
     public static function status(array $state): array
     {
         $settings = self::settings($state);
-        $types = self::strings(array_map(static fn(array $event): string => (string)($event['eventType'] ?? ''),$state['events']),10000);
+        $types = EventTypeCatalog::names($state);
         sort($types,SORT_NATURAL | SORT_FLAG_CASE);
         $playlists=['landscape'=>self::playlist($state,'landscape'),'portrait'=>self::playlist($state,'portrait')];
         $status = ['settings'=>$settings,'availableEventTypes'=>$types,'eligibleEvents'=>count(self::eligible($state,$settings)),
