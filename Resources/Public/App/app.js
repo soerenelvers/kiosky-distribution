@@ -481,6 +481,42 @@ function eventTicketQrUrl(event){
   page.searchParams.set('source',source.origin===page.origin?source.pathname+source.search:source.toString());
   return page.toString();
 }
+// Rich text stores text and a small set of boolean marks, never executable HTML.
+function slideTextRuns(element){
+  const text=String(element.text??'');
+  if(!Array.isArray(element.textRuns)||element.textRuns.length>10000)return [{text}];
+  const runs=element.textRuns.filter(run=>run&&typeof run.text==='string').map(run=>({text:run.text,bold:run.bold===true,italic:run.italic===true,underline:run.underline===true,strike:run.strike===true}));
+  return runs.map(run=>run.text).join('')===text?runs:[{text}];
+}
+function slideTextMarkup(element){
+  return slideTextRuns(element).map(run=>{
+    const style=[run.bold?'font-weight:700':'',run.italic?'font-style:italic':'',run.underline||run.strike?'text-decoration:'+ [run.underline?'underline':'',run.strike?'line-through':''].filter(Boolean).join(' '):''].filter(Boolean).join(';');
+    return style?`<span style="${style}">${escapeHtml(run.text)}</span>`:escapeHtml(run.text);
+  }).join('');
+}
+function readSlideTextEditor(root){
+  const runs=[];let visited=0;
+  const append=(text,marks={})=>{if(!text)return;const last=runs.at(-1);if(last&&['bold','italic','underline','strike'].every(key=>Boolean(last[key])===Boolean(marks[key])))last.text+=text;else runs.push({text,...marks});};
+  const visit=(node,marks={})=>{
+    if(++visited>20000)return;
+    if(node.nodeType===3){append(node.nodeValue,marks);return;}
+    if(node.nodeType!==1||['SCRIPT','STYLE','IFRAME','OBJECT','SVG','IMG'].includes(node.tagName))return;
+    if(node.tagName==='BR'){if(!(node.parentElement?.childNodes.length===1&&['DIV','P','LI'].includes(node.parentElement.tagName)))append('\n',marks);return;}
+    const block=['DIV','P','LI','UL','OL'].includes(node.tagName);if(block&&Array.from(node.parentElement?.childNodes||[]).indexOf(node)>0)append('\n');
+    const style=node.style,decoration=style.textDecoration||style.textDecorationLine||'';
+    const next={...marks};if(['B','STRONG'].includes(node.tagName)||Number(style.fontWeight)>=600||style.fontWeight==='bold')next.bold=true;
+    if(['I','EM'].includes(node.tagName)||style.fontStyle==='italic')next.italic=true;
+    if(node.tagName==='U'||decoration.includes('underline'))next.underline=true;
+    if(['S','STRIKE','DEL'].includes(node.tagName)||decoration.includes('line-through'))next.strike=true;
+    if(node.tagName==='LI')append(node.parentElement?.tagName==='OL'?`${Array.from(node.parentElement.children).indexOf(node)+1}. `:'• ',next);
+    for(const child of node.childNodes)visit(child,next);
+    if(block&&node.nextSibling&&!['DIV','P','LI','UL','OL'].includes(node.nextSibling.tagName))append('\n');
+  };
+  for(const node of root.childNodes)visit(node);
+  return {text:runs.map(run=>run.text).join(''),textRuns:runs};
+}
+// End slide rich-text model.
+
 function eventQrMarkup(element,event){
   const payload=qrElementPayload(element,event);
   return element.qrKind==='event-ticket'&&!payload?'':qrCaptionMarkup(qrSvgMarkup(payload,element.qrForeground,element.background),element);
@@ -764,7 +800,7 @@ function overlayClockTime(context={},timestamp=Date.now()) {
 function overlayClockScale(clock){const scale=Number(clock?.scale??100);return (Number.isFinite(scale)?Math.max(50,Math.min(300,scale)):100)/100;}
 
   const playerWayfindingMarkup=(element,event,settings)=>{const rows=(element.rows||[]).map((row,index)=>{const rowColor=playerRowColor(row,settings),left=wayfindingCell(row.left,event,rowColor),center=wayfindingCell(row.center,event,rowColor),right=wayfindingCell(row.right,event,rowColor),centerClass=!left&&!right&&row.expandCenter?' center-full':left&&!right?' center-to-right':'';const cells=centerClass===' center-full'?`<div class="wayfinding-cell is-center center-full">${center}</div>`:`${left?`<div class="wayfinding-cell">${left}</div>`:'<div></div>'}<div class="wayfinding-cell is-center${centerClass}">${center}</div>${right&&!centerClass?`<div class="wayfinding-cell">${right}</div>`:!centerClass?'<div></div>':''}`;return `<div class="wayfinding-row ${index&&row.separator?'has-separator':''}" style="color:${escapeHtml(rowColor)}">${cells}</div>`;}).join('');const logo=element.logo?.src?`<div class="wayfinding-overlay ${escapeHtml(element.logo.position||'top-left')} overlay-${escapeHtml(element.logo.theme||'none')}"><img src="${escapeHtml(element.logo.src)}" alt="Logo"></div>`:'';const clock=element.clock?.enabled?`<div class="wayfinding-overlay wayfinding-clock ${escapeHtml(element.clock.position||'bottom-right')} is-readable" style="--clock-scale:${overlayClockScale(element.clock)};${fontFamilyStyle(element.clock)}">${overlayClockTime()}</div>`:'';return `<div class="wayfinding-canvas" style="--wayfinding-bg:${escapeHtml(element.background||'#17342b')}">${rows}${logo}${clock}</div>`;};
-  const elementMarkup=(element,event,settings)=>{const style=`left:${Number(element.x||0)}%;top:${Number(element.y||0)}%;width:${Number(element.width||40)}%;height:${Number(element.height||20)}%;background:${element.background||'transparent'};color:${element.color||'#fff'};${textFontStyle(element,32)};text-align:${element.align||'left'};transform:rotate(${Number(element.rotation||0)}deg);opacity:${Number(element.opacity??100)/100};padding:${Number(element.padding||0)}px;border-radius:${Number(element.radius||0)}px;font-weight:${Number(element.fontWeight||400)};line-height:${Number(element.lineHeight||1.08)};letter-spacing:${Number(element.letterSpacing||0)}px`;if(element.type==='wayfinding')return `<div class="player-layout-element" style="${escapeHtml(style)}">${playerWayfindingMarkup(element,event,settings)}</div>`;if(element.type==='ticker'){const duration=Math.max(3,Math.min(60,Number(element.tickerDuration||15))),direction=element.tickerDirection==='right'?'is-right':'';return`<div class="player-layout-element" style="${escapeHtml(style)}"><div class="player-slide-ticker ${direction}" style="--ticker-duration:${duration}s"><div class="ticker-track">${tickerItemsMarkup(element)}</div></div></div>`;}if(element.type==='weather')return`<div class="player-layout-element" style="${escapeHtml(style)}">${weatherElementMarkup(element)}</div>`;if(element.type==='qr-code')return`<div class="player-layout-element player-qr-code" ${hiddenEventValueAttributes(element.qrKind!=='event-ticket'||Boolean(eventTicketUrl(event)))} style="${escapeHtml(style)}">${eventQrMarkup(element,event)}</div>`;if(element.type==='countdown'){const countdown=resolveEventCountdown(element,event);return`<div class="player-layout-element player-countdown" ${hiddenEventValueAttributes(!countdownHidden(countdown))} style="${escapeHtml(style)}" data-slide-countdown data-countdown-event="${escapeHtml(encodeURIComponent(JSON.stringify(event||null)))}" data-countdown-element="${escapeHtml(encodeURIComponent(JSON.stringify(element)))}"><span>${escapeHtml(element.prefix||'')}${countdownText(countdown)}${escapeHtml(element.suffix||'')}</span></div>`;}if(element.type==='image'){const src=element.src||event?.imageUrl||'',present=Boolean(element.src||event?.imageUrl);return `<div class="player-layout-element${element.menuPdfImage?' player-pdf-page':''}" ${hiddenEventValueAttributes(present)} style="${escapeHtml(style)}">${mediaContentMarkup(!element.src&&event?.imageEdit?{...element,eventImageEdit:event.imageEdit}:element,src,false,element.menuPdfImage?'data-menu-pdf-page':'')}</div>`;}if(element.type==='video')return `<div class="player-layout-element" style="${escapeHtml(style)}">${mediaContentMarkup(element,element.src||'',true,`autoplay loop ${element.muted!==false?'muted':''} data-trim-start="${Number(element.trimStart||0)}" data-trim-end="${Number(element.trimEnd||0)}"`)}</div>`;if(element.type==='web')return `<div class="player-layout-element" style="${escapeHtml(style)}"><iframe src="${escapeHtml(safeEmbedUrl(element.src))}" title="Externer Inhalt"></iframe></div>`;if(element.type==='event-field'){const presentation=eventFieldPresentation(event,element.field,element);return `<div class="player-layout-element player-dynamic-field${isEventQrField(element.field)?' player-qr-code':''}" ${hiddenEventValueAttributes(presentation.present)} style="${escapeHtml(style)}">${eventFieldContent(event,element)}</div>`;}if(element.type==='event-stamp')return `<div class="player-layout-element player-event-stamp" ${!eventStampText(element,event).trim()?hiddenEventValueAttributes(false):['box-office-open','box-office-closed'].includes(element.stampCondition)?eventTextVisibilityAttributes({type:'text',eventCondition:element.stampCondition},event):hiddenEventValueAttributes(eventStampVisible(element,event))} style="${escapeHtml(style)}">${eventStampMarkup(element,event)}</div>`;if(element.type==='seasonal-overlay')return `<div class="player-layout-element seasonal-player-element" style="${escapeHtml(style)}">${KioskySeasonal.markup(element)}</div>`;if(element.type==='event-overview')return `<div class="player-layout-element player-event-overview" style="${escapeHtml(style)}">${eventOverviewMarkup(element)}</div>`;if(element.type==='event-table')return `<div class="player-layout-element player-event-table" ${hiddenEventValueAttributes(Boolean(event))} style="${escapeHtml(style)}">${eventTableMarkup(event,element)}</div>`;if(element.type==='event')return `<div class="player-layout-element player-event-block" ${hiddenEventValueAttributes(Boolean(event))} style="${escapeHtml(style)}">${eventWelcomeBlockMarkup(event,element.text||'Veranstaltung',element)}</div>`;return `<div class="player-layout-element" ${eventTextVisibilityAttributes(element,event)} style="${escapeHtml(style)}">${escapeHtml(element.text||'')}</div>`;};
+  const elementMarkup=(element,event,settings)=>{const style=`left:${Number(element.x||0)}%;top:${Number(element.y||0)}%;width:${Number(element.width||40)}%;height:${Number(element.height||20)}%;background:${element.background||'transparent'};color:${element.color||'#fff'};${textFontStyle(element,32)};text-align:${element.align||'left'};transform:rotate(${Number(element.rotation||0)}deg);opacity:${Number(element.opacity??100)/100};padding:${Number(element.padding||0)}px;border-radius:${Number(element.radius||0)}px;font-weight:${Number(element.fontWeight||400)};line-height:${Number(element.lineHeight||1.08)};letter-spacing:${Number(element.letterSpacing||0)}px`;if(element.type==='wayfinding')return `<div class="player-layout-element" style="${escapeHtml(style)}">${playerWayfindingMarkup(element,event,settings)}</div>`;if(element.type==='ticker'){const duration=Math.max(3,Math.min(60,Number(element.tickerDuration||15))),direction=element.tickerDirection==='right'?'is-right':'';return`<div class="player-layout-element" style="${escapeHtml(style)}"><div class="player-slide-ticker ${direction}" style="--ticker-duration:${duration}s"><div class="ticker-track">${tickerItemsMarkup(element)}</div></div></div>`;}if(element.type==='weather')return`<div class="player-layout-element" style="${escapeHtml(style)}">${weatherElementMarkup(element)}</div>`;if(element.type==='qr-code')return`<div class="player-layout-element player-qr-code" ${hiddenEventValueAttributes(element.qrKind!=='event-ticket'||Boolean(eventTicketUrl(event)))} style="${escapeHtml(style)}">${eventQrMarkup(element,event)}</div>`;if(element.type==='countdown'){const countdown=resolveEventCountdown(element,event);return`<div class="player-layout-element player-countdown" ${hiddenEventValueAttributes(!countdownHidden(countdown))} style="${escapeHtml(style)}" data-slide-countdown data-countdown-event="${escapeHtml(encodeURIComponent(JSON.stringify(event||null)))}" data-countdown-element="${escapeHtml(encodeURIComponent(JSON.stringify(element)))}"><span>${escapeHtml(element.prefix||'')}${countdownText(countdown)}${escapeHtml(element.suffix||'')}</span></div>`;}if(element.type==='image'){const src=element.src||event?.imageUrl||'',present=Boolean(element.src||event?.imageUrl);return `<div class="player-layout-element${element.menuPdfImage?' player-pdf-page':''}" ${hiddenEventValueAttributes(present)} style="${escapeHtml(style)}">${mediaContentMarkup(!element.src&&event?.imageEdit?{...element,eventImageEdit:event.imageEdit}:element,src,false,element.menuPdfImage?'data-menu-pdf-page':'')}</div>`;}if(element.type==='video')return `<div class="player-layout-element" style="${escapeHtml(style)}">${mediaContentMarkup(element,element.src||'',true,`autoplay loop ${element.muted!==false?'muted':''} data-trim-start="${Number(element.trimStart||0)}" data-trim-end="${Number(element.trimEnd||0)}"`)}</div>`;if(element.type==='web')return `<div class="player-layout-element" style="${escapeHtml(style)}"><iframe src="${escapeHtml(safeEmbedUrl(element.src))}" title="Externer Inhalt"></iframe></div>`;if(element.type==='event-field'){const presentation=eventFieldPresentation(event,element.field,element);return `<div class="player-layout-element player-dynamic-field${isEventQrField(element.field)?' player-qr-code':''}" ${hiddenEventValueAttributes(presentation.present)} style="${escapeHtml(style)}">${eventFieldContent(event,element)}</div>`;}if(element.type==='event-stamp')return `<div class="player-layout-element player-event-stamp" ${!eventStampText(element,event).trim()?hiddenEventValueAttributes(false):['box-office-open','box-office-closed'].includes(element.stampCondition)?eventTextVisibilityAttributes({type:'text',eventCondition:element.stampCondition},event):hiddenEventValueAttributes(eventStampVisible(element,event))} style="${escapeHtml(style)}">${eventStampMarkup(element,event)}</div>`;if(element.type==='seasonal-overlay')return `<div class="player-layout-element seasonal-player-element" style="${escapeHtml(style)}">${KioskySeasonal.markup(element)}</div>`;if(element.type==='event-overview')return `<div class="player-layout-element player-event-overview" style="${escapeHtml(style)}">${eventOverviewMarkup(element)}</div>`;if(element.type==='event-table')return `<div class="player-layout-element player-event-table" ${hiddenEventValueAttributes(Boolean(event))} style="${escapeHtml(style)}">${eventTableMarkup(event,element)}</div>`;if(element.type==='event')return `<div class="player-layout-element player-event-block" ${hiddenEventValueAttributes(Boolean(event))} style="${escapeHtml(style)}">${eventWelcomeBlockMarkup(event,element.text||'Veranstaltung',element)}</div>`;return `<div class="player-layout-element" ${eventTextVisibilityAttributes(element,event)} style="${escapeHtml(style)}">${element.type==='text'?`<div class="slide-rich-text">${slideTextMarkup(element)}</div>`:escapeHtml(element.text||'')}</div>`;};
   const playerSettingsMarkup=settings=>{if(!settings)return'';const background=settings.background||{},backgroundStyle=background.mode==='image'&&background.imageSrc?`background-image:url('${background.imageSrc}');background-size:${Number(background.imageZoom||100)}% auto;background-position:${Number(background.imageX??50)}% ${Number(background.imageY??50)}%;background-repeat:no-repeat;background-color:${background.color1||'#17342b'}`:background.mode==='gradient'?`background:linear-gradient(${background.direction||'135deg'},${background.color1||'#17342b'},${background.color2||'#315b49'})`:`background:${background.color1||'#17342b'}`,logoSettings=settings.logo||{},naturalWidth=Math.max(1,Number(logoSettings.naturalWidth||400)),naturalHeight=Math.max(1,Number(logoSettings.naturalHeight||160)),baseWidth=Math.max(4,Math.min(80,Number(logoSettings.widthPercent||naturalWidth/1920*100))),logoWidth=Math.max(2,Math.min(90,baseWidth*Number(logoSettings.scale||100)/100));const logo=logoSettings.src?`<div class="slide-global-overlay slide-logo ${escapeHtml(logoSettings.position||'top-left')} overlay-${escapeHtml(logoSettings.theme||'none')}" style="width:${logoWidth}%;--logo-aspect:${naturalWidth}/${naturalHeight}"><img src="${escapeHtml(logoSettings.src)}" alt="Logo"></div>`:'';const clock=settings.clock?.enabled?`<div class="slide-global-overlay slide-clock ${escapeHtml(settings.clock.position||'bottom-right')} clock-${escapeHtml(settings.clock.theme||'dark')}" style="--clock-scale:${overlayClockScale(settings.clock)};${fontFamilyStyle(settings.clock)}">${overlayClockTime()}</div>`:'';return`<div class="slide-global-background" style="${escapeHtml(backgroundStyle)}"></div>${logo}${clock}`;};
 
 function playbackItemElements(item,orientation) {
@@ -5162,7 +5198,7 @@ function editorElementMarkup(element) {
   if (element.type === 'event-table') return `<div class="canvas-event-table" ${hiddenEventValueAttributes(Boolean(event))}>${eventTableMarkup(event,element)}</div>`;
   if (element.type === 'event') return `<div class="canvas-event-content" ${hiddenEventValueAttributes(Boolean(event))}>${eventWelcomeBlockMarkup(event,element.event||'Veranstaltung',element)}</div>`;
   if (element.type === 'event-field') { const presentation=eventFieldPresentation(event,element.field,element); return `<div class="${isEventQrField(element.field)?'canvas-qr-code':'canvas-text-content'}" ${hiddenEventValueAttributes(presentation.present)}>${eventFieldContent(event,element)}</div>`; }
-  return `<div class="canvas-text-content ${element.type==='text'&&!eventTextVisible(element,event)?'is-condition-inactive':''}" contenteditable="false" spellcheck="true">${escapeHtml(element.text || '')}</div>`;
+  return `<div class="canvas-text-content ${element.type==='text'&&!eventTextVisible(element,event)?'is-condition-inactive':''}" contenteditable="false" spellcheck="true">${element.type==='text'?slideTextMarkup(element):escapeHtml(element.text || '')}</div>`;
 }
 
 try{document.querySelector('#editor-snap-enabled').checked=localStorage.getItem('kiosky-editor-snapping')!=='false';}catch{}
@@ -5287,7 +5323,10 @@ function renderEditorCanvas() {
     const editable=node.querySelector('[contenteditable]');
     if(editable){
       node.addEventListener('dblclick',event=>{event.stopPropagation();selectEditorElement(element.id);editable.contentEditable='true';editable.focus();});
-      editable.addEventListener('input',()=>{pushEditorHistory();element.text=editable.textContent;document.querySelector('#property-text').value=element.text;scheduleSlideAutosave();});
+      editable.addEventListener('input',()=>{pushEditorHistory();Object.assign(element,readSlideTextEditor(editable));document.querySelector('#property-text').value=element.text;syncRichTextEditor(element);scheduleSlideAutosave();});
+      editable.addEventListener('beforeinput',richTextBeforeInput);
+      editable.addEventListener('paste',pasteSlideText);
+      editable.addEventListener('drop',event=>event.preventDefault());
       editable.addEventListener('blur',()=>{editable.contentEditable='false';});
     }
     node.querySelectorAll('img,video').forEach(media=>{media.draggable=false;});
@@ -5512,7 +5551,8 @@ function syncEditorProperties() {
   document.querySelector('#property-element-type').textContent = slideTypeLabels[element.type] || 'Element';
   document.querySelectorAll('[data-property-section]').forEach(section => { section.hidden = section.dataset.propertySection !== element.type && !(section.dataset.propertySection==='event'&&element.type==='event-table') && !(section.dataset.propertySection === 'text' && ['event','event-table','event-stamp','event-field','event-overview','ticker','countdown','weather'].includes(element.type)); });
   document.querySelector('#property-text-field').hidden = ['ticker','weather','event','event-table','event-field','event-overview'].includes(element.type);
-  document.querySelector('#property-text').value = element.text || '';
+  const plainTextInput=document.querySelector('#property-text');if(plainTextInput.value!==(element.text||''))plainTextInput.value=element.text||'';
+  syncRichTextEditor(element);
   if(element.type==='seasonal-overlay'){const decoration=KioskySeasonal.settings(element);document.querySelector('#property-decoration-effect').value=decoration.effect;document.querySelector('#property-decoration-animated').checked=decoration.animated;document.querySelector('#property-decoration-color').value=decoration.color;document.querySelector('#property-decoration-speed').value=decoration.speed;document.querySelector('#property-decoration-count').value=decoration.count;document.querySelector('#property-decoration-density').hidden=!['snow','stars','lights'].includes(decoration.effect);}
   document.querySelector('#property-font-family').innerHTML=fontOptions(element.fontId||'');document.querySelector('#property-font-family-field').hidden=['image','video','web','seasonal-overlay'].includes(element.type);
   document.querySelector('#property-font-size').value = textFontPoints(element,24);
@@ -5659,6 +5699,7 @@ function updateSelectedElement(property, value) {
   if(property==='fontSize')element.fontSizeUnit='pt';
   if(property==='field'&&isEventQrField(value)){element.width=24;element.height=document.querySelector('#editor-ratio').value==='portrait'?13.5:42.67;}
   element[property] = value;
+  if(property==='text')delete element.textRuns;
   renderEditorCanvas();
   scheduleSlideAutosave();
 }
@@ -5706,10 +5747,7 @@ document.querySelectorAll('[data-close-dialog]').forEach(button => button.addEve
   }
   dialog.close();
 }));
-document.querySelectorAll('[data-command]').forEach(button => button.addEventListener('click', () => {
-  const editable = document.querySelector('.canvas-element.is-selected [contenteditable]');
-  if (editable) { editable.contentEditable='true';editable.focus(); document.execCommand(button.dataset.command); }
-}));
+document.querySelectorAll('[data-command]').forEach(button=>bindRichTextCommand(button,button.dataset.command));
 document.querySelectorAll('[data-align]').forEach(button => button.addEventListener('click', () => updateSelectedElement('align', button.dataset.align)));
 document.addEventListener('keydown',event=>{if(!slideDialog.open||slideDialog.classList.contains('is-previewing')||document.querySelector('#slide-tags-dialog').open||document.querySelector('#content-package-dialog').open)return;const target=event.target,typing=target?.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(target?.tagName);if(typing)return;const command=event.metaKey||event.ctrlKey;if(command&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?redoEditor():undoEditor();return;}if(command&&event.key.toLowerCase()==='d'){event.preventDefault();const selected=state.editorElements.filter(item=>state.selectedEditorElementIds?.has(item.id));if(!selected.length)return;pushEditorHistory();const copies=selected.map(item=>({...item,id:`element-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,x:Math.min(100-item.width,item.x+3),y:Math.min(100-item.height,item.y+3)}));state.editorElements.push(...copies);state.selectedEditorElementIds=new Set(copies.map(item=>item.id));state.selectedEditorElementId=copies[0].id;renderEditorCanvas();scheduleSlideAutosave({immediate:true,successMessage:'Elemente wurden dupliziert und gespeichert.'});return;}if(['Delete','Backspace'].includes(event.key)){event.preventDefault();pushEditorHistory();deleteSelectedEditorElements();return;}if(event.key==='Escape'){state.selectedEditorElementIds=new Set();state.selectedEditorElementId=null;renderEditorCanvas();return;}if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();pushEditorHistory();const amount=event.shiftKey?2:0.25;state.editorElements.filter(item=>state.selectedEditorElementIds?.has(item.id)&&!item.locked).forEach(item=>{if(event.key==='ArrowLeft')item.x=Math.max(0,item.x-amount);if(event.key==='ArrowRight')item.x=Math.min(100-item.width,item.x+amount);if(event.key==='ArrowUp')item.y=Math.max(0,item.y-amount);if(event.key==='ArrowDown')item.y=Math.min(100-item.height,item.y+amount);});renderEditorCanvas();scheduleSlideAutosave();}});
 function fitEditorPreview(){
@@ -5918,6 +5956,59 @@ for(const key of ['x','y','width','height']){
   input.addEventListener('change',()=>{changeEditorGeometry(key,input);syncEditorGeometryFields(selectedEditorElement(),true);});
   input.addEventListener('blur',()=>syncEditorGeometryFields(selectedEditorElement(),true));
 }
+function syncRichTextEditor(element){
+  const field=document.querySelector('#property-rich-text-field'),editor=document.querySelector('#property-rich-text');
+  field.hidden=element.type!=='text';
+  if(element.type==='text'){
+    document.querySelector('#property-text-field').hidden=true;
+    if(document.activeElement!==editor||editor.dataset.elementId!==element.id){editor.innerHTML=slideTextMarkup(element);editor.dataset.elementId=element.id;}
+  }
+}
+function richTextBeforeInput(event){
+  if(event.inputType==='insertParagraph'||event.inputType==='insertLineBreak'){
+    event.preventDefault();document.execCommand('insertText',false,'\n');
+  }
+}
+function pasteSlideText(event){
+  event.preventDefault();const text=event.clipboardData?.getData('text/plain')||'';
+  document.execCommand('insertText',false,text.replace(/\r\n?/g,'\n'));
+}
+function richEditorSelection(){
+  const selection=window.getSelection();if(!selection?.rangeCount)return null;
+  const range=selection.getRangeAt(0),root=range.commonAncestorContainer.nodeType===1?range.commonAncestorContainer:range.commonAncestorContainer.parentElement;
+  const editor=root?.closest('#property-rich-text,.canvas-text-content[contenteditable="true"]');
+  return editor?{editor,range:range.cloneRange()}:null;
+}
+let savedRichSelection=null;
+document.addEventListener('selectionchange',()=>{const current=richEditorSelection();if(current)savedRichSelection=current;});
+function bindRichTextCommand(button,command){
+  button.addEventListener('pointerdown',event=>{const current=richEditorSelection();if(current)savedRichSelection=current;if(event.pointerType==='mouse')event.preventDefault();});
+  button.addEventListener('click',()=>{
+    const element=selectedEditorElement();if(element?.type!=='text')return;
+    const saved=savedRichSelection,editor=saved?.editor?.isConnected?saved.editor:document.querySelector('#property-rich-text');
+    if(saved&&saved.editor===editor&&editor===document.querySelector('#property-rich-text')&&editor.dataset.elementId!==element.id)return;
+    editor.contentEditable='true';editor.focus();
+    const selection=window.getSelection();selection.removeAllRanges();
+    if(saved?.editor===editor&&editor.contains(saved.range.commonAncestorContainer))selection.addRange(saved.range);
+    else{const range=document.createRange();range.selectNodeContents(editor);selection.addRange(range);}
+    document.execCommand(command,false,null);
+    // Some browsers do not emit input for removeFormat or list commands.
+    editor.dispatchEvent(new Event('input',{bubbles:true}));
+    savedRichSelection=richEditorSelection();
+  });
+}
+const richTextInput=document.querySelector('#property-rich-text');
+richTextInput.addEventListener('beforeinput',richTextBeforeInput);
+richTextInput.addEventListener('paste',pasteSlideText);
+richTextInput.addEventListener('drop',event=>event.preventDefault());
+richTextInput.addEventListener('input',()=>{
+  const element=selectedEditorElement();if(element?.type!=='text')return;
+  const next=readSlideTextEditor(richTextInput);if(JSON.stringify(next)===JSON.stringify({text:element.text,textRuns:element.textRuns}))return;
+  pushEditorHistory();Object.assign(element,next);document.querySelector('#property-text').value=element.text;
+  renderEditorCanvas();scheduleSlideAutosave();
+});
+document.querySelectorAll('[data-rich-command]').forEach(button=>bindRichTextCommand(button,button.dataset.richCommand));
+
 const propertyBindings = [
   ['property-text-condition','eventCondition',value=>value],['property-text-condition-field','eventConditionField',value=>value],['property-text-condition-value','eventConditionValue',value=>value],
   ['property-stamp-condition','stampCondition',value=>value],['property-stamp-field','stampField',value=>value],['property-stamp-value','stampValue',value=>value],['property-stamp-style','stampStyle',value=>value],['property-stamp-text-color','stampTextColor',value=>value],

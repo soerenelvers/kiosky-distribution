@@ -2106,3 +2106,14 @@ body[data-license-missing~="media"] :is(#event-image-select,#event-bulk-image-se
 .parkpay-editor .toggle-label{min-width:0;gap:10px;align-items:flex-start;white-space:normal}.parkpay-editor .toggle-label input[type="checkbox"],#parkpay-config-form .toggle-label input[type="checkbox"]{flex:0 0 20px;width:20px;min-width:20px;max-width:20px;height:20px;margin-top:3px}
 .canvas-qr-code,.player-qr-code{min-width:0;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.canvas-qr-code>.generated-qr-code,.player-qr-code>.generated-qr-code{min-width:0;min-height:0}
 .event-type-settings-dialog .toggle-label{min-height:44px;white-space:normal;gap:10px;align-items:center}.event-type-settings-dialog .toggle-label input[type="checkbox"]{flex:0 0 20px;width:20px;min-width:20px;max-width:20px;height:20px}
+
+/* Identical whitespace and marks in editor, preview and every player transport. */
+.canvas-text-content,.slide-rich-text { white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;line-height:inherit;min-width:0;width:100%; }
+#property-rich-text-field { min-width:0;max-width:100%;margin-bottom:16px; }
+.rich-text-label { display:block;margin-bottom:8px;font-weight:600; }
+.rich-text-toolbar { display:flex;flex-wrap:wrap;gap:4px;padding:6px;border:1px solid var(--line);border-radius:8px 8px 0 0;background:var(--surface,#fff); }
+.rich-text-toolbar button { min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:5px;background:#fff;color:#172033;font-size:14px;cursor:pointer; }
+.rich-text-toolbar button:focus-visible { outline:2px solid #2463d4;outline-offset:2px; }
+#property-rich-text { min-height:180px;max-height:45dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;padding:12px;background:#fff;color:#172033;font:16px/1.5 sans-serif;touch-action:auto;user-select:text;-webkit-user-select:text; }
+#property-rich-text:focus { outline:2px solid #2463d4;outline-offset:1px; }
+#property-rich-text ul,#property-rich-text ol { margin:0;padding-left:1.5em; }

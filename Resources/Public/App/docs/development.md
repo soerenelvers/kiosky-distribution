@@ -319,3 +319,22 @@ Passwortwechsel, Deaktivierung und Mobilansicht. `KIOSKY_BROWSER_PLATFORM=wordpr
 oder `typo3` prüft die gemeinsamen CMS-Transporte; `KIOSKY_BROWSER_ENGINE=webkit`
 prüft WebKit. Die nativen CMS-Gates prüfen zusätzlich die tatsächliche Einbettung
 im Backend und den öffentlichen Editor-Aufruf ohne CMS-Sitzung/Nonce.
+
+## Freitext-Editor
+
+Im Slide- oder Vorlageneditor ein Freitext-Element auswählen und unter Eigenschaften
+den Text direkt bearbeiten. Text markieren und Fett, Kursiv, Unterstreichen,
+Durchstreichen oder eine Liste wählen. Enter und leere Zeilen bleiben in der Ausgabe
+erhalten. Schriftart, Größe, Farbe und Ausrichtung gelten weiterhin für das Element.
+Externe Inhalte werden beim Einfügen als Text übernommen.
+
+`text` bleibt das vollständige Klartextfeld. Optionale `textRuns` enthalten dieselben
+Zeichen mit booleschen Formatierungsmerkmalen; bei abweichendem Klartext verwendet
+der Renderer den Klartext. Es wird kein gespeichertes HTML ausgeführt. Alte Clients
+und externe Bearbeitungen können dadurch weiterhin unformatierten Text speichern.
+
+Nach `pnpm build` prüft `python tests/slide-text-browser.py` Leerzeichen, Leerzeilen,
+markierte Formatierungen, Einfügeschutz, Speichern/Öffnen und die tatsächliche
+Player-Ausgabe in Smartphone-, Tablet- und Desktopgrößen über drei UI-Transporte.
+Die CMS-Adapter ersetzen dabei nicht die gesonderten PHP-Persistenzprüfungen in
+`pnpm test:php`.
