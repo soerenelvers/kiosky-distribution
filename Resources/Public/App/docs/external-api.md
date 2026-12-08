@@ -355,3 +355,30 @@ Ein erneutes Ausführen startet einen neuen Preset-Zustand. Echte Warnungen beha
 Vorrang; `presets/stop` ist zum späteren Überspielen nicht erforderlich.
 
 Vorbereitete Zeitfenster in Presets, Auslösetag, Mehrfachziele und Rückgabe der erzeugten IDs: [Zeitzuweisungen in Presets](preset-schedules.md).
+
+## DWD-Darstellung ab 3.64.0
+
+`presentation.layout` ist unabhängig von der Häufigkeit und optional. Ohne Angabe
+bleibt die bisherige Vollbildausgabe erhalten. Werte: `fullscreen`, `bottom-left`,
+`bottom-right`, `lower-band` (volle Breite, unteres Viertel der Ausgabehöhe).
+Ziele, einmalige/wiederholte/durchgehende Anzeige, Gesamtlaufzeit, Anzahl und
+amtliches Ende funktionieren unverändert in allen drei Plattformen.
+
+Beispiel für Home Assistant oder einen anderen API-Client an
+`POST /api/v1/dwd/trigger-highest` (vorhandene Bearer-Authentifizierung):
+
+```json
+{
+  "locationId": "STANDORT-ID",
+  "selection": "all",
+  "presentation": {
+    "mode": "interval", "durationSeconds": 30, "intervalMinutes": 5,
+    "layout": "lower-band"
+  },
+  "endMode": "both", "maxPresentations": 3, "totalDurationMinutes": 15
+}
+```
+
+Companion **1.5.0** bietet die Auswahl direkt in der DWD-Aktion. Für Pop-ups und
+Bauchbinde benötigt die Instanz Kiosky 3.64.0. Vorhandene Buttons bleiben Vollbild.
+[Importpaket](../integrations/companion/releases/kiosky-control-1.5.0.tgz).

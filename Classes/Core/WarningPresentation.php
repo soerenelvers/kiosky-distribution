@@ -34,9 +34,9 @@ final class WarningPresentation
  }
  public static function settings(mixed $value,bool $strict=false):array{
   if($strict&&$value!==null&&!is_array($value))throw new \RuntimeException('Ungültige DWD-Anzeigeregel.',422);
-  $input=is_array($value)?$value:[];$mode=$input['mode'] ?? 'continuous';$duration=$input['durationSeconds'] ?? 30;$interval=$input['intervalMinutes'] ?? 10;
+  $input=is_array($value)?$value:[];$layout=$input['layout']??null;if(array_key_exists('layout',$input)&&!in_array($layout,['fullscreen','bottom-left','bottom-right','lower-band'],true)&&$strict)throw new \RuntimeException('Ungültige Darstellung der DWD-Warnung.',422);$mode=$input['mode'] ?? 'continuous';$duration=$input['durationSeconds'] ?? 30;$interval=$input['intervalMinutes'] ?? 10;
   if(!in_array($mode,['continuous','once','interval'],true)||!is_int($duration)||$duration<1||$duration>86400||!is_int($interval)||$interval<1||$interval>10080||$mode==='interval'&&$duration>$interval*60){if($strict)throw new \RuntimeException('Bitte eine Anzeigedauer von 00:01 bis 1440:00 und ein passendes Wiederholungsintervall wählen.',422);return ['mode'=>'continuous','durationSeconds'=>30,'intervalMinutes'=>10];}
-  return ['mode'=>$mode,'durationSeconds'=>$duration,'intervalMinutes'=>$interval];
+  return array_replace(['mode'=>$mode,'durationSeconds'=>$duration,'intervalMinutes'=>$interval],in_array($layout,['fullscreen','bottom-left','bottom-right','lower-band'],true)?['layout'=>$layout]:[]);
  }
  public static function select(array $candidates,array $ledger,int $nowMs,bool $preview=false):array{
   $changed=false;$nextChangeAtMs=null;$boundary=static function(int $at)use(&$nextChangeAtMs,$nowMs):void{if($at>$nowMs&&($nextChangeAtMs===null||$at<$nextChangeAtMs))$nextChangeAtMs=$at;};
@@ -57,5 +57,31 @@ final class WarningPresentation
    if($rule['mode']==='interval'&&!(is_int($max)&&$count>=$max))$boundary($start+($cycle+1)*$period);
   }
   return ['warning'=>null,'ledger'=>$ledger,'changed'=>$changed,'nextChangeAtMs'=>$nextChangeAtMs];
+ }
+ public static function status(array $candidates,array $ledger,int $nowMs):array{
+  $selected=self::select($candidates,$ledger,$nowMs,true)['warning'];$result=[];
+  foreach(self::grouped($candidates) as $w){
+   $rule=self::settings(($w['source']??'')==='dwd'?($w['dwdPresentation']??null):null);$activation=$w['document']['dwdActivation']??[];
+   $limits=array_values(array_filter([self::timestamp($w['endsAt']??null),self::timestamp($activation['playbackEndsAt']??null)],static fn($v)=>$v!==null));$total=$limits?min($limits):null;
+   $raw=$ledger[$w['id']]??null;$same=$raw&&($raw['key']??'')===json_encode([$rule,(string)($w['dwdPresentationRevision']??'legacy')],JSON_UNESCAPED_SLASHES);
+   $max=is_int($activation['maxPresentations']??null)?$activation['maxPresentations']:null;$count=$same?($raw['shownCount']??0):0;
+   $unseen=isset($w['warnings'])&&(bool)array_diff(array_column($w['warnings'],'id'),$raw['memberIds']??[]);
+   $stored=$same&&is_int($raw['startedAtMs']??null)&&!($unseen&&!($max!==null&&$count>=$max))?$raw:null;
+   $status='active';$ends=$total;$next=null;
+   if($total!==null&&$total<=$nowMs)$status='finished';
+   elseif($rule['mode']!=='continuous'){
+    if(!$stored)$status=$max!==null&&$count>=$max?'finished':'waiting';
+    else{
+     $age=max(0,$nowMs-$stored['startedAtMs']);$period=$rule['intervalMinutes']*60000;$cycle=$rule['mode']==='interval'?intdiv($age,$period):0;$phase=$rule['mode']==='interval'?$age%$period:$age;
+     if($max!==null&&$count>=$max&&(($stored['lastCycle']??-1)!==$cycle||$phase>=$rule['durationSeconds']*1000))$status='finished';
+     elseif($phase<$rule['durationSeconds']*1000)$ends=min($stored['startedAtMs']+$cycle*$period+$rule['durationSeconds']*1000,$total??PHP_INT_MAX);
+     elseif($rule['mode']==='once')$status='finished';
+     else{$next=$stored['startedAtMs']+($cycle+1)*$period;$status=$total!==null&&$next>=$total?'finished':'paused';if($status==='finished')$next=null;}
+    }
+   }
+   if($status==='active'&&($selected['id']??null)!==$w['id'])$status='suppressed';
+   $result[]=['id'=>(string)$w['id'],'title'=>(string)($w['title']??'Warnmeldung'),'titles'=>array_values(array_map(static fn($m)=>(string)($m['title']??''),$w['warnings']??[])),'kind'=>str_starts_with((string)($w['source']??''),'preset:')||($w['source']??'')==='external_preset'?'preset':'warning','status'=>$status,'mode'=>$rule['mode'],'layout'=>$rule['layout']??'fullscreen','endsAtMs'=>$ends,'nextStartAtMs'=>$next,'totalEndsAtMs'=>$total,'shownCount'=>$count,'maxPresentations'=>$max];
+  }
+  return $result;
  }
 }

@@ -22,7 +22,7 @@ final class DwdAutomation
             if(!is_array($target)||array_diff(array_keys($target),['type','id'])||!in_array($target['type']??null,['display','group','matrix','location','global'],true)||!is_string($target['id']??null)||$target['id']===''||strlen($target['id'])>100||$target['type']==='global'&&$target['id']!=='global')throw new \RuntimeException('Ungültiges Ziel.',422);
             $keys[]=$target['type']==='global'?'global':$target['type'].':'.$target['id'];
         }
-        if(array_key_exists('presentation',$input)&&(!is_array($input['presentation'])||array_diff(array_keys($input['presentation']),['mode','durationSeconds','intervalMinutes'])))throw new \RuntimeException('Ungültige DWD-Anzeigeregel.',422);
+        if(array_key_exists('presentation',$input)&&(!is_array($input['presentation'])||array_diff(array_keys($input['presentation']),['mode','durationSeconds','intervalMinutes','layout'])))throw new \RuntimeException('Ungültige DWD-Anzeigeregel.',422);
         $rule=array_replace(['mode'=>'once','durationSeconds'=>30,'intervalMinutes'=>10],$input['presentation']??[]);
         $limits=array_replace($input,$total!==null?['totalDurationMinutes'=>$total]:[]);$presentation=WarningPresentation::settings($rule,true);WarningPresentation::limits($limits,$presentation);
         $selection=$input['selection']??'highest';if(!in_array($selection,['highest','all'],true))throw new \RuntimeException('selection muss highest oder all sein.',422);

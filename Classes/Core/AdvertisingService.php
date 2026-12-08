@@ -16,7 +16,7 @@ require_once __DIR__.'/TicketLinks.php';
 /** CMS counterpart of the standalone advertising generator; works only on the current state snapshot. */
 final class AdvertisingService
 {
-    private const DEFAULTS = ['interstitialIntervals'=>[],'interstitialSlideIds'=>[],'channelSequences'=>[],'enabled'=>false,'maximumSlides'=>15,'maximumEvents'=>15,'eventTypes'=>[],'eventTypeDefaultMedia'=>[],
+    private const DEFAULTS = ['interstitialDurations'=>[],'interstitialIntervals'=>[],'interstitialSlideIds'=>[],'channelSequences'=>[],'enabled'=>false,'maximumSlides'=>15,'maximumEvents'=>15,'eventTypes'=>[],'eventTypeDefaultMedia'=>[],
         'durationSeconds'=>12,'showDate'=>false,'showTime'=>true,'showSeconds'=>false,'hour12'=>false,
         'channelName'=>'Werbung','locationIds'=>[],'templateLandscapeId'=>null,'templatePortraitId'=>null];
 
@@ -61,6 +61,8 @@ final class AdvertisingService
         $settings['channelSequences']=$previous['channelSequences'];
         $settings['interstitialSlideIds']=$input['interstitialSlideIds'] ?? $previous['interstitialSlideIds'];
         $settings['interstitialIntervals']=$input['interstitialIntervals'] ?? (isset($input['interstitialSlideIds'])?[]:$previous['interstitialIntervals']);
+        $settings['interstitialDurations']=$input['interstitialDurations'] ?? (isset($input['interstitialSlideIds'])?[]:$previous['interstitialDurations']);
+        if(!is_array($settings['interstitialDurations']))throw new RuntimeException('Ungültige Laufzeiten für Zwischenslides.',422);
         if(!is_array($settings['interstitialIntervals']))throw new RuntimeException('Ungültige Abstände für Zwischenslides.',422);
         if(!is_array($settings['interstitialSlideIds']))throw new RuntimeException('Ungültige Zwischenslides.',422);
         foreach(['landscape','portrait'] as $orientation){
@@ -70,6 +72,10 @@ final class AdvertisingService
             if(!is_array($values)||!array_is_list($values)||count($values)!==count($ids))throw new RuntimeException('Ungültige Abstände für Zwischenslides.',422);
             foreach($values as $n)if(!is_int($n)||$n<1||$n>500)throw new RuntimeException('Zwischenslides: Der Abstand muss eine ganze Zahl von 1 bis 500 sein.',422);
             $settings['interstitialIntervals'][$orientation]=$values;
+            $durations=$settings['interstitialDurations'][$orientation]??array_fill(0,count($ids),null);
+            if(!is_array($durations)||!array_is_list($durations)||count($durations)!==count($ids))throw new RuntimeException('Ungültige Laufzeiten für Zwischenslides.',422);
+            foreach($durations as $duration)if($duration!==null&&(!is_int($duration)||$duration<3||$duration>600))throw new RuntimeException('Zwischenslides: Die Laufzeit muss 3 bis 600 Sekunden betragen oder leer bleiben.',422);
+            $settings['interstitialDurations'][$orientation]=$durations;
             foreach($ids as $id){$slide=is_string($id)?self::find($state['slides'],$id):null;if(!$slide||!empty($slide['deletedAt'])||!empty($slide['archivedAt']))throw new RuntimeException('Eine ausgewählte Zwischenslide wurde nicht gefunden.',422);}
         }
         $state['advertisingSettings'] = $settings;EventTypeCatalog::setAdvertisingVisibility($state,$settings['eventTypes'],($input['typeVisibilityExplicit']??false)===true);
@@ -143,8 +149,8 @@ final class AdvertisingService
             if($slide&&$active($slide)){$selected[]=array_replace($item,['durationSeconds'=>AdvertisingVideo::duration($slide,$assets,$orientation)??$item['durationSeconds']])+(!empty($slide['virtual'])?['slide'=>$slide]:[]);$seen[$slide['id']]=true;}
         }
         foreach(array_merge(array_slice($manual,0,$settings['maximumSlides']),$events) as $slide)if(!isset($seen[$slide['id']])){$selected[]=['slideId'=>$slide['id'],'durationSeconds'=>AdvertisingVideo::duration($slide,$assets,$orientation)??$settings['durationSeconds'],'transition'=>'inherit']+(!empty($slide['virtual'])?['slide'=>$slide]:[]);$seen[$slide['id']]=true;}
-        $extras=[];foreach($extraIds as $position=>$id){$slide=self::find($state['slides'],$id);if($slide&&$active($slide)){$every=$settings['interstitialIntervals'][$orientation][$position] ?? 1;$extras[]=['slide'=>$slide,'every'=>is_int($every)&&$every>=1&&$every<=500?$every:1];}}
-        $result=[];$index=0;foreach($selected as $item){$result[]=$item;$index++;foreach($extras as $rule)if($index%$rule['every']===0)$result[]=['slideId'=>$rule['slide']['id'],'durationSeconds'=>AdvertisingVideo::duration($rule['slide'],$assets,$orientation)??$settings['durationSeconds'],'transition'=>'inherit','advertisingInterstitial'=>true];}
+        $extras=[];foreach($extraIds as $position=>$id){$slide=self::find($state['slides'],$id);if($slide&&$active($slide)){$every=$settings['interstitialIntervals'][$orientation][$position] ?? 1;$duration=$settings['interstitialDurations'][$orientation][$position]??null;$extras[]=['duration'=>is_int($duration)&&$duration>=3&&$duration<=600?$duration:null,'slide'=>$slide,'every'=>is_int($every)&&$every>=1&&$every<=500?$every:1];}}
+        $result=[];$index=0;foreach($selected as $item){$result[]=$item;$index++;foreach($extras as $rule)if($index%$rule['every']===0)$result[]=['slideId'=>$rule['slide']['id'],'durationSeconds'=>$rule['duration']??AdvertisingVideo::duration($rule['slide'],$assets,$orientation)??$settings['durationSeconds'],'transition'=>'inherit','advertisingInterstitial'=>true];}
         return $result;
     }
 

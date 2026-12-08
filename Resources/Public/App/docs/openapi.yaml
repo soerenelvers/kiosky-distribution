@@ -70,6 +70,7 @@ paths:
                     mode: { type: string, enum: [once, interval, continuous], default: once }
                     durationSeconds: { type: integer, minimum: 1, maximum: 86400, default: 30 }
                     intervalMinutes: { type: integer, minimum: 1, maximum: 10080, default: 10 }
+                    layout: { type: string, enum: [fullscreen, bottom-left, bottom-right, lower-band], default: fullscreen, description: "Ab Kiosky 3.64.0: Vollbild, Pop-up links/rechts unten oder Bauchbinde über die untere Viertelhöhe." }
       responses:
         '200':
           description: Aktiviert oder keine gültige Warnung vorhanden; triggered=false beendet keine andere Warnung.

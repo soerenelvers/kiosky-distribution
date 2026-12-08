@@ -110,10 +110,10 @@ final class Api
             }
             // Status/command requests do not select event content. The state GET,
             // editor and scheduler still apply lifecycle changes when needed.
-            $statusOnly=preg_match('#^/api/player/[^/]+/(heartbeat|commands|proof|capture)$#D',$path)===1;
+            $statusOnly=$path==='/api/operations/live'||preg_match('#^/api/player/[^/]+/(heartbeat|commands|proof|capture)$#D',$path)===1;
             $lifecycleChanged=!$statusOnly&&!str_starts_with($path,'/api/content-transfer/migration/')&&!preg_match('#^/api/displays/[^/]+/simulate$#',$path)&&EventLifecycle::synchronize($state);
-            foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
-            if(!empty($state['parkpayState']['links'])&&$this->license()->allows($state,'parkpay')&&$this->license()->allows($state,'integrations'))foreach($state['events'] as &$parkEvent)$parkEvent=array_replace($parkEvent,ParkPay::publicLinks($state['parkpayState'],$parkEvent['id']));unset($parkEvent);
+            if($path!=='/api/operations/live')foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
+            if($path!=='/api/operations/live'&&!empty($state['parkpayState']['links'])&&$this->license()->allows($state,'parkpay')&&$this->license()->allows($state,'integrations'))foreach($state['events'] as &$parkEvent)$parkEvent=array_replace($parkEvent,ParkPay::publicLinks($state['parkpayState'],$parkEvent['id']));unset($parkEvent);
             $historyBefore=$state;
             $parkpayInput=null;if(in_array($method,['POST','PUT'],true)&&preg_match('#^/api/events(?:/[^/]+)?$#',$path)&&array_key_exists('parkpay',$body)){
                 $this->assertRolePermission($method,$path);$this->license()->assertPath($state,'/api/integrations/parkpay');
@@ -139,7 +139,7 @@ final class Api
             }
             if ($result[2] && preg_match('#^/api/(events|slides|templates|trash|integrations/(easyjob|crewbrain)/import)(?:/|$)#',$path) && !empty($state['advertisingSettings']['enabled'])) $this->synchronizeAdvertising($state);
             if($result[2]&&$method!=='GET'&&!str_starts_with($path,'/api/player/')&&!str_starts_with($path,'/api/content-transfer/'))ContentHistory::capture($state,$historyBefore,(string)($this->identity['name']??$this->identity['id']));
-            foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
+            if($path!=='/api/operations/live')foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
             if ($result[2] || $lifecycleChanged) {
                 $state['updatedAt'] = $this->now();
                 $migrationSaving=!empty($state['_migrationSaving']);unset($state['_migrationSaving']);
@@ -953,6 +953,7 @@ final class Api
             if($method==='DELETE'){PresetTriggers::delete($state,$id);$this->audit($state,'preset.trigger.deleted',$id);return $this->ok(['ok'=>true],true);}
         }
         if (preg_match('#^/api/presets/([^/]+)/execute$#', $path, $match) && $method === 'POST') return $this->executeStoredPreset($state,rawurldecode($match[1]),$body);
+        if($path==='/api/operations/live'&&$method==='GET')return $this->ok($this->operationsLiveStatus($state));
         if ($path === '/api/operations' && $method === 'GET') {
             $emergency = $this->first(array_reverse($state['warnings']), fn(array $item): bool => ($item['status'] ?? '') === 'active' && ($item['source'] ?? '') === 'legacy-emergency');
             return $this->ok(['displays' => $this->listCollection($state, 'displays'), 'emergency' => $emergency, 'warnings' => $state['warnings']]);
@@ -2399,7 +2400,7 @@ final class Api
             'id' => $warning['id'], 'type' => $warning['warningType'] ?? 'info', 'title' => $warning['title'] ?? '',
             'message' => $warning['instructions'] ?? ($warning['description'] ?? ''), 'description' => $warning['description'] ?? '',
             'targets' => $warning['targets'] ?? [], 'active' => true, 'source' => $warning['source'] ?? 'manual',
-            'warnings'=>$warning['warnings']??null,'presentationEndsAt'=>$warning['presentationEndsAt'] ?? null, 'severity' => $warning['severity'] ?? 1, 'endsAt' => $warning['endsAt'] ?? null, 'document' => $warning['document'] ?? [],
+            'dwdPresentation'=>$warning['dwdPresentation']??null,'warnings'=>$warning['warnings']??null,'presentationEndsAt'=>$warning['presentationEndsAt'] ?? null, 'severity' => $warning['severity'] ?? 1, 'endsAt' => $warning['endsAt'] ?? null, 'document' => $warning['document'] ?? [],
         ] : null;
         $commands = PlayerConnections::pending($state,(string)$display['id'],$connectionId);
         $serverTime = $this->now();
@@ -2482,6 +2483,33 @@ final class Api
             $slide=$item['slide'] ?? $slides[$item['slideId'] ?? ''] ?? null;
             return $slide && (empty($slide['startsAt'])||strtotime($slide['startsAt'])<=$time) && (empty($slide['endsAt'])||strtotime($slide['endsAt'])>$time) && (empty($slide['locationIds'])||in_array($location,$slide['locationIds'],true));
         }));
+    }
+
+    private function operationsLiveStatus(array $state):array
+    {
+        $now=(int)round(QualityClock::micro()*1000);$rows=[];$truncated=false;
+        if(!$this->license()->allows($state,'operations','displays'))return ['serverTimeMs'=>$now,'rows'=>[],'truncated'=>false];
+        $warnings=array_values(array_filter($state['warnings'],static fn($w)=>($w['status']??'')==='active'&&(empty($w['startsAt'])||strtotime($w['startsAt'])*1000<=$now)&&(empty($w['endsAt'])||strtotime($w['endsAt'])*1000>$now)));
+        usort($warnings,static fn($a,$b)=>self::compareWarnings($a,$b));
+        $assignments=$this->license()->allows($state,'schedule')?array_values(array_filter($state['assignments']??[],static fn($a)=>(empty($a['startsAt'])||strtotime($a['startsAt'])*1000<=$now)&&(empty($a['expiresAt'])||strtotime($a['expiresAt'])*1000>$now))):[];
+        $specificity=['display'=>5,'matrix'=>4,'group'=>3,'location'=>2,'global'=>1];usort($assignments,static fn($a,$b)=>(($specificity[$b['target']['type']??'']??0)<=>($specificity[$a['target']['type']??'']??0))?:(($b['priority']??0)<=>($a['priority']??0))?:strcmp($b['updatedAt']??'',$a['updatedAt']??''));
+        $names=[];foreach(['slides','channels'] as $collection)foreach($state[$collection] as $content)$names[($collection==='slides'?'slide':'channel').':'.$content['id']]=$content['name']??$content['id'];
+        foreach($this->listCollection($state,'displays') as $d){
+            if(($d['status']??'active')!=='active')continue;
+            if(($this->identity['allLocations']??true)===false&&!in_array($d['locationId']??'', $this->identity['locationIds']??[],true))continue;
+            $targets=['global','all','display:'.$d['id']];foreach($d['groupIds']??[] as $id){$targets[]=$id;$targets[]='group:'.$id;}if(!empty($d['locationId']))$targets[]='location:'.$d['locationId'];
+            foreach($state['matrices'] as $m)if(empty($m['deletedAt'])&&($m['status']??'active')==='active'&&in_array($d['id'],array_column($m['members']??[],'displayId'),true))$targets[]='matrix:'.$m['id'];
+            $released=$state['presetHandoffs'][$d['id']]??[];
+            $candidates=array_values(array_filter($warnings,static fn($w)=>(bool)array_intersect($targets,$w['targets']??[])&&empty($released[PresetHandoff::key('warning',$w)])));
+            foreach($candidates as &$w)if(($w['source']??'')==='dwd'){$config=$state['dwd'][$w['locationId']??'']??[];$a=$w['document']['dwdActivation']??[];$w['dwdPresentation']=$a['presentation']??$config['presentation']??null;$w['dwdPresentationRevision']=$a['revision']??$config['presentationRevision']??'legacy';}unset($w);
+            $current=WarningPresentation::status($candidates,$state['dwdPresentations'][$d['id']]??[],$now);
+            foreach($assignments as $a){$target=$a['target']??[];$key=($target['type']??'')==='global'?'global':($target['type']??'').':'.($target['id']??'');if(!in_array($key,$targets,true)||!empty($released[PresetHandoff::key('assignment',$a)]))continue;
+                $end=!empty($a['expiresAt'])?strtotime($a['expiresAt'])*1000:null;
+                $current[]=['id'=>$a['id'],'title'=>$names[($a['content']['type']??'').':'.($a['content']['id']??'')]??$a['content']['id']??'Zuweisung','titles'=>[],'kind'=>PresetHandoff::source($a['source']??'')?'preset':'assignment','status'=>in_array('active',array_column($current,'status'),true)?'suppressed':'active','mode'=>'continuous','layout'=>'content','endsAtMs'=>$end,'nextStartAtMs'=>null,'totalEndsAtMs'=>$end,'shownCount'=>0,'maxPresentations'=>null];break;
+            }
+            foreach($current as $row){if(count($rows)>=1000){$truncated=true;break;}$rows[]=array_replace($row,['displayId'=>$d['id'],'displayName'=>$d['name'],'timezone'=>$d['weatherLocation']['timezone']??$d['timezone']??'Europe/Berlin','online'=>(bool)($d['online']??false),'lastSeenAt'=>$d['lastSeenAt']??null]);}if($truncated)break;
+        }
+        return ['serverTimeMs'=>$now,'rows'=>$rows,'truncated'=>$truncated];
     }
 
     private function resolvedChannelSelection(array $state, array $display, ?array $matrix): array

@@ -370,3 +370,62 @@ importieren und an der bestehenden Verbindung Version 1.4.0 auswählen.
 Die optionale API-Eigenschaft `endMode` erlaubt reine Anzahlbegrenzung oder amtliche
 Gültigkeit ohne zusätzliche 60-Minuten-Grenze. Alte API-Aufrufe und Home Assistant
 bleiben kompatibel. [API-Vertrag](external-api.md#sicherheitswarnungen).
+
+## Proportionen der Standardanzeige
+
+Ab 3.64.0 verwendet die Standard-Warnanzeige getrennte Proportionen für Quer-
+und Hochformat anhand der tatsächlichen, gegebenenfalls gedrehten Ausgabe. Symbol
+und Warnungstyp stehen oben, gefolgt von Titel und größeren Handlungshinweisen.
+Die Schrift skaliert auf UHD mit. Der Warnungstyp übernimmt die eingestellte Textfarbe.
+
+Lange Titel und Hinweise werden bei geändertem Inhalt oder geänderter Ausgabegröße
+innerhalb begrenzter Schritte eingepasst. Es gibt keine Layoutmessung in jeder
+Animationsphase und keinen zusätzlichen Serverabruf. Der vollständige amtliche Text
+bleibt vorhanden; überlange Hinweise über der lesbaren Mindestgröße bleiben scrollbar.
+Selbst gestaltete Vorlagen werden durch diese Standardanpassung nicht umpositioniert.
+
+Prüfung nach dem Build: `python tests/warning-proportions-browser.py` verwendet
+isolierte Warnmeldungen und echte Browser-Player mit drei UI-Transporten für
+Querformat, Hochformat, UHD, Smartphone und 90-Grad-Ausgabe. Es prüft sichere Grenzen,
+Textgrößen, Resize, lange Texte und unveränderte eigene Vorlagen.
+`python tests/dwd-limits-browser.py` prüft zusätzlich gruppierte Warnungen,
+gemeinsame Hinweise, Laufzeiten und Offline-Ausblenden.
+
+## Pop-ups und Bauchbinde
+
+Im Warnungsdialog sowie in der Standortkonfiguration steht **Darstellung** zur
+Verfügung: Vollbild, Pop-up unten links, Pop-up unten rechts und Bauchbinde
+über die volle Breite bei einem Viertel der Bildschirmhöhe. Die Auswahl ist von
+Häufigkeit und Laufzeit getrennt. Der reguläre Inhalt läuft hinter der kleinen
+Einblendung weiter. Lange Inhalte bleiben erhalten und werden bei Bedarf im
+kompakten Fenster weitergescrollt. Bei eigenem Fokus auf der Meldung pausiert
+dieser automatische Bildlauf. Eine eigene absolute Warnvorlage gilt weiter für
+Vollbild; kompakte Ausgaben verwenden den lesbaren Standard mit amtlichem Inhalt.
+
+Die Regeln gelten für einzelne und gemeinsame DWD-Warnungen. Unbekannte
+Darstellungswerte werden beim Schreiben abgewiesen; alte Datensätze bleiben
+Vollbild. Aktive Sicherheits-/Evakuierungswarnungen werden durch diese DWD-Auswahl
+nicht in kleine Wetter-Pop-ups umgewandelt.
+
+## Laufende Ausspielungen im Backend
+
+Unter **Presets & Warnungen → Laufende Ausspielungen** stehen Warnmeldungen,
+Preset- und Inhaltszuweisungen je Display. Angezeigt werden Status, Darstellung,
+Restzeit der Einblendung, nächste Wiederholung, Gesamtende und die begrenzte Anzahl.
+Einmalige/intervallbasierte Meldungen ohne Player-Abruf stehen auf **Wartet auf
+Player-Abruf**. Pausen und bereits verbrauchte Durchläufe werden getrennt angezeigt.
+Abgeschlossene Einblendungen können eingeblendet und nach Display/Text gesucht werden.
+Preset-Zuweisungen ohne Ende zeigen **Bis nächste Zuweisung oder manuelles Beenden**.
+
+Die Restzeit verwendet die Serveruhr; das Gesamtende wird in der Standort-/
+Display-Zeitzone formatiert. Die Übersicht ist kein Bildschirmfoto: Offline-Player
+werden entsprechend gekennzeichnet. Die interne geschützte Route
+`GET /api/operations/live` liest ausschließlich Statusdaten und startet weder
+ein Anzeigefenster noch DWD-Netzwerkabrufe. Sie verbraucht keine Einblendung und
+schreibt keine Wiedergabezähler. Updates erfolgen nur im sichtbaren Bereich
+im Abstand von 15 Sekunden bzw. an Zeitgrenzen; der lokale Countdown läuft sekündlich.
+Die Antwort ist auf 1000 Einträge begrenzt und kennzeichnet eine Begrenzung ausdrücklich.
+
+`python tests/warning-layouts-live-browser.py` prüft alle vier Varianten,
+Browsergrößen, normale Inhalte dahinter, Countdown, Suchfilter und Offline-Ausblenden
+mit drei UI-Transporten. Native API- und Statusparität laufen in den regulären Tests.

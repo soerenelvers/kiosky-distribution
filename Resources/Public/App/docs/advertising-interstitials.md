@@ -21,3 +21,20 @@ zwischen automatischen Veranstaltungswerbungen; künftig nach jedem regulären
 Werbeslide, einschließlich am Ende. Die gespeicherten ID-Listen bleiben erhalten;
 die Abstände werden je Format in derselben Reihenfolge mitgespeichert.
 Standalone, WordPress und TYPO3 verwenden dieselben Regeln.
+
+## Eigene Laufzeit je Zwischenslide (ab 3.64.0)
+
+Unter Werbung kann jede Zwischenzeile zusätzlich zur Häufigkeit eine **Laufzeit
+in Sekunden** erhalten (ganze Zahl von 3 bis 600). Das gilt nur für diese Verwendung
+im jeweiligen Werbekanal; der Originalslide bleibt unverändert. Auch beim
+Verschieben einer Zeile bleiben Slide, Abstand und Laufzeit zusammen.
+
+Ein leeres Feld bedeutet **Automatisch**: bei Videos die bekannte Videolänge,
+ansonsten die allgemeine Werbedauer. Eine ausdrücklich eingetragene Laufzeit
+überschreibt diese automatische Auswahl. Zwischenslides belegen weiterhin
+keinen Platz in der Anzahl der Veranstaltungswerbung.
+
+Die interne Einstellung `interstitialDurations` enthält für `landscape` und
+`portrait` jeweils eine Liste parallel zu `interstitialSlideIds` und
+`interstitialIntervals`; `null` bedeutet automatisch. Fehlende Angaben behalten
+das bisherige Verhalten. Die Listen werden einschließlich Systemumzug gespeichert.
