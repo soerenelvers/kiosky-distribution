@@ -996,7 +996,7 @@ final class Api
                 $body['eventTypes']=array_slice(array_values(array_unique(array_filter(array_map(static fn($value)=>trim((string)$value),is_array($body['eventTypes'] ?? null)?$body['eventTypes']:[])))),0,100);
                 $body['targets']=is_array($body['targets'] ?? null)&&$body['targets']?array_slice(array_values(array_unique(array_map('strval',$body['targets']))),0,500):['location:'.$locationId];
                 $body['presentation']=WarningPresentation::settings($body['presentation'] ?? $state['dwd'][$locationId]['presentation'] ?? null,true);
-                $priorPresentation=WarningPresentation::settings($state['dwd'][$locationId]['presentation'] ?? null);$body['presentationRevision']=$priorPresentation===$body['presentation']?($state['dwd'][$locationId]['presentationRevision'] ?? 'legacy'):$this->uuid();
+                $priorPresentation=WarningPresentation::settings($state['dwd'][$locationId]['presentation'] ?? null);$body['presentationRevision']=WarningPresentation::sameWindow(json_encode([$priorPresentation,$state['dwd'][$locationId]['presentationRevision']??'legacy']),$body['presentation'],$state['dwd'][$locationId]['presentationRevision']??'legacy')?($state['dwd'][$locationId]['presentationRevision'] ?? 'legacy'):$this->uuid();
                 $state['dwd'][$locationId] = array_replace($state['dwd'][$locationId] ?? [], $body, ['locationId' => $locationId, 'id' => (string)($state['dwd'][$locationId]['id'] ?? $this->uuid()), 'updatedAt' => $this->now()]);
                 return $this->ok(['configuration' => $state['dwd'][$locationId]], true);
             }
@@ -1046,6 +1046,7 @@ final class Api
                 foreach ($warnings as $warning) {
                     $existing = $this->first($state['warnings'], fn(array $item): bool => ($item['source'] ?? '') === 'dwd' && ($item['locationId'] ?? '')===$locationId && ($item['externalId'] ?? '') === ($warning['externalId'] ?? ''));
                     $auto=($configuration['confirmationRequired'] ?? true)===false;
+                    $layout=WarningPresentation::settings($configuration['presentation']??null)['layout']??null;if($layout&&isset($existing['document']['dwdActivation']))$existing['document']['dwdActivation']['presentation']['layout']=$layout;
                     $status=in_array($existing['status'] ?? '',['active','ended'],true)?$existing['status']:($auto?'active':'pending');
                     $warning = array_replace($existing ?? [], $warning, [
                         'providerId'=>$configuration['id'],'locationId'=>$locationId,'warningType'=>'weather','priority'=>$template['priority'] ?? 900,

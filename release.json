@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "source_commit": "76c8e8a04a18f925069d8fdb69c59175cf4d7d43",
+  "source_commit": "e8abbf84177290d04e9d4431733767c7a2dc0c86",
   "product": "kiosky",
-  "version": "3.64.0",
-  "released_at": "2026-12-08T10:40:38.442Z",
+  "version": "3.64.1",
+  "released_at": "2026-12-08T11:31:23.988Z",
   "channel": "stable",
-  "release_notes": "## [3.64.0]\n\n- Warnanzeigen im Quer- und Hochformat neu proportioniert: sichere Ränder, vollständig sichtbares Warnsymbol, besser lesbare Handlungshinweise und Anpassung langer Texte an die verfügbare Fläche. Orientierung und Skalierung berücksichtigen auch gedrehte Displays und UHD.\n- Warnungstyp in der Standardanzeige erhält die gewählte Textfarbe. Mehrfachwarnungen skalieren auf großen Displays mit; eine einzelne gruppierte Warnung nutzt eine ganze Spalte. Eigene Warnvorlagen behalten ihre festgelegte Gestaltung.\n\n- DWD-Warnungen optional als Pop-up links/rechts unten oder als Bauchbinde über die untere Viertelhöhe ausspielen. Alle bestehenden Zeit-, Wiederholungs-, Anzahl- und Gesamtlaufzeitregeln sowie amtliche Enden bleiben erhalten. Standard bleibt Vollbild; API/Home Assistant und Companion 1.5.0 unterstützen die Auswahl.\n- Unter Presets & Warnungen neue Live-Übersicht je Display mit Restzeit, Wiederholungspausen, nächstem Beginn, Gesamtende und Einblendungsanzahl. Statuslesen ist ohne DWD-Abruf, Medienauflösung und Zähler-/Zustandsänderung; Countdown nutzt die Serveruhr, Standortrechte werden berücksichtigt.\n- Zwischenslides mit eigener Laufzeit von 3–600 Sekunden je Einsatz. Leere Felder behalten Videolänge/allgemeine Werbedauer. Reihenfolge und Abstände bleiben erhalten, Originalslides werden nicht verändert und Zwischenmaterial belegt keinen Veranstaltungsplatz.",
-  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.64.0",
+  "release_notes": "## [3.64.1]\n\n- Vorhandene automatische Web-Player-Aktualisierung in der normalen gemeinsamen Player-Seite eingebunden. Bei freigegebenem Rollout wird eine neuere Serverversion im bestehenden Fünfminutentakt erkannt und die Oberfläche ohne Änderung der Kopplung neu geladen.\n\n- DWD-Darstellung beim ausdrücklichen „Abrufen und übernehmen“ auch für bereits übernommene Warnungen anwenden. Ziele, Zeitfenster, Gruppierung, Einblendungszähler und Gesamtlaufzeit bleiben erhalten; Hintergrundabgleiche ändern die ausdrücklich gewählte Darstellung nicht.\n- Pop-ups links/rechts unten als abgerundete 16:9-Fenster mit Schatten und 28 Prozent Ausgabehöhe; auf schmalen Displays proportional auf die verfügbare Breite begrenzt. Bauchbinde bleibt über die gesamte untere Viertelhöhe, reguläre Inhalte laufen dahinter weiter.",
+  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.64.1",
   "minimum_requirements": {
     "node": "22.5",
     "php": "8.2",
@@ -14,34 +14,34 @@
     "typo3": "13.4"
   },
   "compatibility": {
-    "core_version": "3.64.0",
+    "core_version": "3.64.1",
     "api_version": "1",
-    "wordpress_plugin_version": "3.64.0",
-    "typo3_extension_version": "3.64.0"
+    "wordpress_plugin_version": "3.64.1",
+    "typo3_extension_version": "3.64.1"
   },
   "components": {
     "core": {
-      "version": "3.64.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.0.zip?ref=v3.64.0",
-      "sha256": "5cd5f5b954d19655cf9d1a17b46b6a55ebdaa8f6992e03e523ef5ee2e324cb8c"
+      "version": "3.64.1",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.1.zip?ref=v3.64.1",
+      "sha256": "f6c6a5bf501c63cbac63173e2b5e0a1b773ddda632319df75cce56ad4ae35430"
     },
     "standalone": {
-      "version": "3.64.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.0.zip?ref=v3.64.0",
-      "sha256": "5cd5f5b954d19655cf9d1a17b46b6a55ebdaa8f6992e03e523ef5ee2e324cb8c"
+      "version": "3.64.1",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.1.zip?ref=v3.64.1",
+      "sha256": "f6c6a5bf501c63cbac63173e2b5e0a1b773ddda632319df75cce56ad4ae35430"
     },
     "wordpress": {
-      "version": "3.64.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.64.0.zip?ref=v3.64.0",
-      "sha256": "004ddc2bc4f60fc26267bca26503e2fd3ae6fb5bf67d2f83a70263ff74151289",
+      "version": "3.64.1",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.64.1.zip?ref=v3.64.1",
+      "sha256": "c1de0eb00e223f998bc90fa019ee08146c67cfb279a630abbacaf0e715565993",
       "requires_php": "8.1",
       "requires_wordpress": "6.6",
       "tested_up_to": "7.1"
     },
     "typo3": {
-      "version": "3.64.0",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.64.0.zip?ref=v3.64.0",
-      "sha256": "8cb1b972ad0cabe0f7ecd405ea9942e1a976fb015e1d0b18830269bd567a3a10",
+      "version": "3.64.1",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.64.1.zip?ref=v3.64.1",
+      "sha256": "2fc058d2979dd45a92bb69d5172706bde33f6693f62e098f1ae2da4a7d90c560",
       "package": "casesound/kiosky",
       "requires_php": "8.2",
       "supported_typo3": [

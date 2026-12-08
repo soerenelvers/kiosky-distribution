@@ -38,6 +38,10 @@ final class WarningPresentation
   if(!in_array($mode,['continuous','once','interval'],true)||!is_int($duration)||$duration<1||$duration>86400||!is_int($interval)||$interval<1||$interval>10080||$mode==='interval'&&$duration>$interval*60){if($strict)throw new \RuntimeException('Bitte eine Anzeigedauer von 00:01 bis 1440:00 und ein passendes Wiederholungsintervall wählen.',422);return ['mode'=>'continuous','durationSeconds'=>30,'intervalMinutes'=>10];}
   return array_replace(['mode'=>$mode,'durationSeconds'=>$duration,'intervalMinutes'=>$interval],in_array($layout,['fullscreen','bottom-left','bottom-right','lower-band'],true)?['layout'=>$layout]:[]);
  }
+ public static function sameWindow(mixed $stored,array $rule,mixed $revision):bool{
+  if(!is_string($stored))return false;
+  try{$value=json_decode($stored,true,512,JSON_THROW_ON_ERROR);if(!is_array($value)||!array_is_list($value)||count($value)!==2||$value[1]!==($revision?:'legacy'))return false;$prior=self::settings($value[0],true);return $prior['mode']===$rule['mode']&&$prior['durationSeconds']===$rule['durationSeconds']&&$prior['intervalMinutes']===$rule['intervalMinutes'];}catch(\Throwable){return false;}
+ }
  public static function select(array $candidates,array $ledger,int $nowMs,bool $preview=false):array{
   $changed=false;$nextChangeAtMs=null;$boundary=static function(int $at)use(&$nextChangeAtMs,$nowMs):void{if($at>$nowMs&&($nextChangeAtMs===null||$at<$nextChangeAtMs))$nextChangeAtMs=$at;};
   foreach(self::grouped($candidates) as $warning){
@@ -47,8 +51,8 @@ final class WarningPresentation
    foreach($warning['warnings']??[] as $member){$at=self::timestamp($member['endsAt']??null);if($at!==null)$boundary($at);}
    if($rule['mode']==='continuous'){if(($warning['source']??'')==='dwd'){$at=self::timestamp($warning['endsAt']??null);if($at!==null)$boundary($at);$until=min($at??PHP_INT_MAX,$limit??PHP_INT_MAX);$warning['presentationEndsAt']=$limit===null?($warning['endsAt']??null):($until===PHP_INT_MAX?null:gmdate('Y-m-d\TH:i:s',intdiv($until,1000)).sprintf('.%03dZ',$until%1000));}return ['warning'=>$warning,'ledger'=>$ledger,'changed'=>$changed,'nextChangeAtMs'=>$nextChangeAtMs];}
    $id=(string)$warning['id'];$key=json_encode([$rule,(string)($warning['dwdPresentationRevision'] ?? 'legacy')],JSON_UNESCAPED_SLASHES);$stored=$ledger[$id] ?? null;$members=isset($warning['warnings'])?array_map(static fn($item)=>(string)$item['id'],$warning['warnings']):null;
-   $prior=is_array($stored)&&($stored['key']??'')===$key&&is_array($stored['memberIds']??null)?$stored['memberIds']:[];$unseen=$members!==null&&(bool)array_diff($members,$prior);
-   $same=is_array($stored)&&($stored['key']??'')===$key;$count=$same?(int)($stored['shownCount']??0):0;$max=$warning['document']['dwdActivation']['maxPresentations']??null;
+   $prior=is_array($stored)&&self::sameWindow($stored['key']??null,$rule,$warning['dwdPresentationRevision']??'legacy')&&is_array($stored['memberIds']??null)?$stored['memberIds']:[];$unseen=$members!==null&&(bool)array_diff($members,$prior);
+   $same=is_array($stored)&&self::sameWindow($stored['key']??null,$rule,$warning['dwdPresentationRevision']??'legacy');$count=$same?(int)($stored['shownCount']??0):0;$max=$warning['document']['dwdActivation']['maxPresentations']??null;
    $reset=!is_array($stored)||!$same||!is_int($stored['startedAtMs']??null)||($unseen&&!(is_int($max)&&$count>=$max));$start=$reset?$nowMs:$stored['startedAtMs'];$last=$reset?-1:($stored['lastCycle']??-1);
    if(is_int($max)&&$count>=$max&&($reset||$last<0))continue;
    if($reset&&!$preview){$ledger[$id]=['key'=>$key,'startedAtMs'=>$start];if($members!==null)$ledger[$id]['memberIds']=array_values(array_unique([...$prior,...$members]));if(is_int($max)){$ledger[$id]['shownCount']=$count;$ledger[$id]['lastCycle']=-1;}$changed=true;}
@@ -63,7 +67,7 @@ final class WarningPresentation
   foreach(self::grouped($candidates) as $w){
    $rule=self::settings(($w['source']??'')==='dwd'?($w['dwdPresentation']??null):null);$activation=$w['document']['dwdActivation']??[];
    $limits=array_values(array_filter([self::timestamp($w['endsAt']??null),self::timestamp($activation['playbackEndsAt']??null)],static fn($v)=>$v!==null));$total=$limits?min($limits):null;
-   $raw=$ledger[$w['id']]??null;$same=$raw&&($raw['key']??'')===json_encode([$rule,(string)($w['dwdPresentationRevision']??'legacy')],JSON_UNESCAPED_SLASHES);
+   $raw=$ledger[$w['id']]??null;$same=$raw&&self::sameWindow($raw['key']??null,$rule,$w['dwdPresentationRevision']??'legacy');
    $max=is_int($activation['maxPresentations']??null)?$activation['maxPresentations']:null;$count=$same?($raw['shownCount']??0):0;
    $unseen=isset($w['warnings'])&&(bool)array_diff(array_column($w['warnings'],'id'),$raw['memberIds']??[]);
    $stored=$same&&is_int($raw['startedAtMs']??null)&&!($unseen&&!($max!==null&&$count>=$max))?$raw:null;

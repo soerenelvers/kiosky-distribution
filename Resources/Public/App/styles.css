@@ -2157,8 +2157,8 @@ body[data-license-missing~="media"] :is(#event-image-select,#event-bulk-image-se
 
 /* Compact DWD layouts cover only their panel; the signage continues underneath. */
 #player-emergency.is-compact-warning {
- inset:auto;bottom:calc(3 * var(--player-vh,1vh));width:calc(42 * var(--player-vw,1vw));height:calc(38 * var(--player-vh,1vh));
- box-sizing:border-box;border:2px solid currentColor;border-radius:12px;box-shadow:0 6px 32px #0006;
+ inset:auto;bottom:calc(3 * var(--player-vh,1vh));width:var(--warning-popup-width,calc(49.7778 * var(--player-vh,1vh)));height:var(--warning-popup-height,calc(28 * var(--player-vh,1vh)));
+ box-sizing:border-box;border:2px solid currentColor;border-radius:12px;box-shadow:0 6px 32px #0006;overflow:hidden;
  padding:calc(1.5 * var(--player-vh,1vh)) calc(1.5 * var(--player-vw,1vw));gap:calc(.7 * var(--player-vh,1vh));
 }
 #player-emergency[data-warning-layout="bottom-left"] {left:calc(3 * var(--player-vw,1vw));right:auto;}
@@ -2169,7 +2169,6 @@ body[data-license-missing~="media"] :is(#event-image-select,#event-bulk-image-se
 #player-emergency.is-compact-warning > strong {max-width:none;max-height:calc(12 * var(--player-vh,1vh));font-size:calc(2.6 * var(--player-vh,1vh));font-size:max(16px,calc(2.6 * var(--player-vh,1vh)));line-height:1.12;}
 #player-emergency.is-compact-warning > p {font-size:calc(2.4 * var(--player-vh,1vh));font-size:max(12px,min(calc(2.4 * var(--player-vh,1vh)),calc(2.4 * var(--player-vw,1vw))));line-height:1.25;}
 #player-emergency.is-compact-warning > span {display:none;}
-[data-output-orientation="portrait"] #player-emergency.is-compact-warning {width:calc(72 * var(--player-vw,1vw));height:calc(32 * var(--player-vh,1vh));}
 #player-emergency.is-compact-warning[data-warning-layout="lower-band"] {left:0;right:0;bottom:0;width:100%;height:calc(25 * var(--player-vh,1vh));border-radius:0;border-left:0;border-right:0;border-bottom:0;}
 #player-emergency.is-compact-warning[data-warning-ticker="true"] {padding-bottom:calc(5 * var(--player-vh,1vh));}
 #player-emergency.is-compact-warning .emergency-ticker {height:calc(3.5 * var(--player-vh,1vh));font-size:calc(2 * var(--player-vh,1vh));font-size:max(12px,calc(2 * var(--player-vh,1vh)));}

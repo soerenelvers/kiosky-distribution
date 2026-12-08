@@ -429,3 +429,29 @@ Die Antwort ist auf 1000 Einträge begrenzt und kennzeichnet eine Begrenzung aus
 `python tests/warning-layouts-live-browser.py` prüft alle vier Varianten,
 Browsergrößen, normale Inhalte dahinter, Countdown, Suchfilter und Offline-Ausblenden
 mit drei UI-Transporten. Native API- und Statusparität laufen in den regulären Tests.
+
+## Darstellungswechsel und Pop-up-Maße (ab 3.64.1)
+
+**Presets & Warnungen → DWD → Darstellung → Abrufen und übernehmen** wendet
+auch bei bereits ausgelösten Warnungen die gewählte Darstellung an. Nur die
+Darstellung wird übernommen; individuelle Ziele, Zeitregeln, amtliche Enden,
+Gesamtlaufzeit und Einblendungszähler bleiben erhalten. „Einstellungen speichern“
+speichert die Vorgabe. Ein automatischer Hintergrundabgleich ändert eine
+individuell gewählte Darstellung nicht.
+
+Die Warnungsbuttons in der Übersicht öffnen denselben Auslösedialog; dessen
+Darstellung gilt für die ausdrücklich ausgelöste Warnung beziehungsweise Gruppe.
+Erneutes Auslösen startet wie bisher einen neuen Zeitablauf.
+
+Pop-ups sitzen links oder rechts unten, haben runde Ecken und Schatten sowie
+immer das Seitenverhältnis **16:9**. Ihre Höhe beträgt 28 Prozent der logischen
+Ausgabehöhe. Passt das bei Hochformat oder einem schmalen Fenster nicht in die
+Breite, werden beide Maße proportional auf 92 Prozent der Ausgabebreite
+begrenzt. Die Bauchbinde belegt unabhängig von der Orientierung die gesamte
+Breite und genau die untere Viertelhöhe. Drehungen werden berücksichtigt.
+
+Nach einem Software-Update muss ein zuvor geöffneter Player die neue
+Player-Oberfläche laden. Bei einer zurückgehaltenen automatischen Aktualisierung
+unter **Displays → Player neu laden (F5)** einmal neu laden; die Kopplung bleibt
+erhalten. Unveränderte Inhalte und normale Layoutwechsel benötigen danach kein
+Neuladen.
