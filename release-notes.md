@@ -1,6 +1,4 @@
-## [3.64.1]
+## [3.64.2]
 
-- Vorhandene automatische Web-Player-Aktualisierung in der normalen gemeinsamen Player-Seite eingebunden. Bei freigegebenem Rollout wird eine neuere Serverversion im bestehenden Fünfminutentakt erkannt und die Oberfläche ohne Änderung der Kopplung neu geladen.
-
-- DWD-Darstellung beim ausdrücklichen „Abrufen und übernehmen“ auch für bereits übernommene Warnungen anwenden. Ziele, Zeitfenster, Gruppierung, Einblendungszähler und Gesamtlaufzeit bleiben erhalten; Hintergrundabgleiche ändern die ausdrücklich gewählte Darstellung nicht.
-- Pop-ups links/rechts unten als abgerundete 16:9-Fenster mit Schatten und 28 Prozent Ausgabehöhe; auf schmalen Displays proportional auf die verfügbare Breite begrenzt. Bauchbinde bleibt über die gesamte untere Viertelhöhe, reguläre Inhalte laufen dahinter weiter.
+- Preset-Ausführung und Preset-Kataloge in WordPress/TYPO3 ohne Auflistung oder Migration der gesamten Mediathek. Der Auslöseweg lädt im Backend keine Medien-, Slide-, Vorlagen- oder Displaykataloge neu; geänderte Kanalpositionen werden direkt aus dem Ergebnis übernommen. Player wechseln Inhalt ohne Neustart und ohne Änderung ihrer Verbindungsdaten.
+- Betriebsmonitor liest den Verbindungsstatus alle 15 Sekunden neu statt alte Beobachtungen nur erneut zu zeichnen. Der vom Server bestätigte Online-Zustand wird nicht mehr anhand einer abweichenden Browseruhr umgedeutet. Überholte Statusantworten werden verworfen; kurz fehlgeschlagene Abfragen behalten den letzten bestätigten Stand. Echte Offline-Erkennung und ihre Fristen bleiben unverändert. Eingaben in den Warnungssteuerungen werden beim passiven Statusabruf erhalten.

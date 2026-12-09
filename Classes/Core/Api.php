@@ -95,7 +95,8 @@ final class Api
                 // fonts retain their existing native media/storage behavior.
                 $settings=preg_match('#^/api/settings/(?:features|events|public-calendar|menus|menu-share|player-health|player-rollout)$#D',$path)===1;
                 $session=preg_match('#^/api/auth/(?:me|setup-status|logout|password)$#D',$path)===1;
-                $mediaScope=$this->store->lightweight($runtime||$catalog||$settings||$session||$path==='/api/v1/dwd/trigger-highest');
+                $presetControl=preg_match('#^/api/(?:presets(?:/[^/]+(?:/execute)?)?|v1/presets/[^/]+/execute)$#D',$path)===1||($method==='GET'&&$path==='/api/warning-templates');
+                $mediaScope=$this->store->lightweight($runtime||$catalog||$settings||$session||$presetControl||$path==='/api/v1/dwd/trigger-highest');
             }
             if($path==='/api/content-transfer/migration/import'&&$method==='POST'&&($this->identity['role'] ?? '')==='admin')$migrationLock=SystemMigration::lock();
             if(preg_match('#^/api/customer-(portal|content)(/|$)#',$path)){if(str_starts_with($path,'/api/customer-content')&&!$this->canManageCustomerContent())throw new RuntimeException('Für Kundenfreigaben fehlen Verwaltungsrechte.',403);if(!$this->customerVault)throw new RuntimeException('Privater Kundenupload-Speicher ist nicht eingerichtet.',503);$customerLock=$this->customerVault->lock();if(str_starts_with($path,'/api/customer-portal'))$this->customerVault->rate((string)($this->identity['ipAddress']??'unknown'));}

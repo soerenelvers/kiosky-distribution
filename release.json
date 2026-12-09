@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "source_commit": "e8abbf84177290d04e9d4431733767c7a2dc0c86",
+  "source_commit": "40bfa7e8b9bf5627e70b34f7c1a14f4b494eb9b4",
   "product": "kiosky",
-  "version": "3.64.1",
-  "released_at": "2026-12-08T11:31:23.988Z",
+  "version": "3.64.2",
+  "released_at": "2026-12-09T19:53:13.791Z",
   "channel": "stable",
-  "release_notes": "## [3.64.1]\n\n- Vorhandene automatische Web-Player-Aktualisierung in der normalen gemeinsamen Player-Seite eingebunden. Bei freigegebenem Rollout wird eine neuere Serverversion im bestehenden Fünfminutentakt erkannt und die Oberfläche ohne Änderung der Kopplung neu geladen.\n\n- DWD-Darstellung beim ausdrücklichen „Abrufen und übernehmen“ auch für bereits übernommene Warnungen anwenden. Ziele, Zeitfenster, Gruppierung, Einblendungszähler und Gesamtlaufzeit bleiben erhalten; Hintergrundabgleiche ändern die ausdrücklich gewählte Darstellung nicht.\n- Pop-ups links/rechts unten als abgerundete 16:9-Fenster mit Schatten und 28 Prozent Ausgabehöhe; auf schmalen Displays proportional auf die verfügbare Breite begrenzt. Bauchbinde bleibt über die gesamte untere Viertelhöhe, reguläre Inhalte laufen dahinter weiter.",
-  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.64.1",
+  "release_notes": "## [3.64.2]\n\n- Preset-Ausführung und Preset-Kataloge in WordPress/TYPO3 ohne Auflistung oder Migration der gesamten Mediathek. Der Auslöseweg lädt im Backend keine Medien-, Slide-, Vorlagen- oder Displaykataloge neu; geänderte Kanalpositionen werden direkt aus dem Ergebnis übernommen. Player wechseln Inhalt ohne Neustart und ohne Änderung ihrer Verbindungsdaten.\n- Betriebsmonitor liest den Verbindungsstatus alle 15 Sekunden neu statt alte Beobachtungen nur erneut zu zeichnen. Der vom Server bestätigte Online-Zustand wird nicht mehr anhand einer abweichenden Browseruhr umgedeutet. Überholte Statusantworten werden verworfen; kurz fehlgeschlagene Abfragen behalten den letzten bestätigten Stand. Echte Offline-Erkennung und ihre Fristen bleiben unverändert. Eingaben in den Warnungssteuerungen werden beim passiven Statusabruf erhalten.",
+  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.64.2",
   "minimum_requirements": {
     "node": "22.5",
     "php": "8.2",
@@ -14,34 +14,34 @@
     "typo3": "13.4"
   },
   "compatibility": {
-    "core_version": "3.64.1",
+    "core_version": "3.64.2",
     "api_version": "1",
-    "wordpress_plugin_version": "3.64.1",
-    "typo3_extension_version": "3.64.1"
+    "wordpress_plugin_version": "3.64.2",
+    "typo3_extension_version": "3.64.2"
   },
   "components": {
     "core": {
-      "version": "3.64.1",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.1.zip?ref=v3.64.1",
-      "sha256": "f6c6a5bf501c63cbac63173e2b5e0a1b773ddda632319df75cce56ad4ae35430"
+      "version": "3.64.2",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.2.zip?ref=v3.64.2",
+      "sha256": "d8f33d1fcd2177857d0d55dceb75acf96901fd0ef3b26492c000c297f257740e"
     },
     "standalone": {
-      "version": "3.64.1",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.1.zip?ref=v3.64.1",
-      "sha256": "f6c6a5bf501c63cbac63173e2b5e0a1b773ddda632319df75cce56ad4ae35430"
+      "version": "3.64.2",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.2.zip?ref=v3.64.2",
+      "sha256": "d8f33d1fcd2177857d0d55dceb75acf96901fd0ef3b26492c000c297f257740e"
     },
     "wordpress": {
-      "version": "3.64.1",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.64.1.zip?ref=v3.64.1",
-      "sha256": "c1de0eb00e223f998bc90fa019ee08146c67cfb279a630abbacaf0e715565993",
+      "version": "3.64.2",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.64.2.zip?ref=v3.64.2",
+      "sha256": "b5ccec8279c2c6b90cd0291885de9a9765f2353637513175ebe270a77693c4b9",
       "requires_php": "8.1",
       "requires_wordpress": "6.6",
-      "tested_up_to": "7.1"
+      "tested_up_to": "7.2"
     },
     "typo3": {
-      "version": "3.64.1",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.64.1.zip?ref=v3.64.1",
-      "sha256": "2fc058d2979dd45a92bb69d5172706bde33f6693f62e098f1ae2da4a7d90c560",
+      "version": "3.64.2",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.64.2.zip?ref=v3.64.2",
+      "sha256": "3c46972b68768cbab400c1168197881a4061ad50790f30eed1b9be375e9c747a",
       "package": "casesound/kiosky",
       "requires_php": "8.2",
       "supported_typo3": [

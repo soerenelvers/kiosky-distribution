@@ -82,3 +82,25 @@ werden nicht in übertragbare Inhalts-/Systempakete exportiert.
 Die Erweiterung um Standardslides, leere Zeitplankanäle, externe Displaybefehle
 und die Grenzen des Browser-Vollbilds ist in [player-control.md](player-control.md)
 beschrieben. Native Programmdateien benötigen weiterhin einen erneuten Download.
+
+## Presets ohne Verbindungswechsel (ab 3.64.2)
+
+Ein Preset ändert Inhalte und Zuweisungen. Es sendet keinen Browser-Neustart und
+ändert keine Kopplung, Heartbeats oder Online-Markierung. Player übernehmen den
+neuen Inhalt mit dem normalen Statusabruf. Die bestehende Offline-Frist bleibt
+unverändert; ein wirklich ausgefallener Player wird weiterhin als offline erkannt.
+
+WordPress/TYPO3 führen Preset-Steuerung und die zugehörigen Katalogabfragen ohne
+vollständige Auflistung oder Migration der CMS-Mediathek aus. Nach dem Auslösen
+aktualisiert die Bedienoberfläche nur den Betriebsstatus. Geänderte Kanalpositionen
+kommen aus dem Ausführungsergebnis, ohne die gesamte Inhaltsbibliothek neu zu laden.
+Die zusätzliche Kanalinformation wird in Standalone nicht in die Ausführungshistorie
+übernommen.
+
+Der vom Server bestätigte Online-Zustand gilt auch bei abweichender Browseruhr.
+Der Betriebsmonitor fragt alle 15 Sekunden frische Beobachtungen ab, solange die
+Ansicht sichtbar und kein Dialog geöffnet ist. Ältere überholte Antworten ersetzen
+keine neueren Beobachtungen. Ein vorübergehender Abruffehler löscht keinen Status
+und setzt keine Player auf offline; die nächste erfolgreiche Antwort zeigt wieder
+den vom Server ermittelten Zustand. Passive Aktualisierungen ersetzen keine
+Warnungs-Eingaben oder Preset-Schaltflächen.
