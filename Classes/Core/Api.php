@@ -42,6 +42,7 @@ require_once __DIR__.'/SystemMigration.php';
 
 final class Api
 {
+    private ?LicenseClient $fallbackLicenseClient=null;
     /** Shared only by retries of one logical request, never by different requests. */
     private array $dwdFetchCache=[];
     private function dwdSnapshot(string $area,string $locationId,array $configuration):array
@@ -81,6 +82,7 @@ final class Api
     {
         if($attempt===0)$this->dwdFetchCache=[];
         $migrationLock=null;$customerLock=null;$mediaScope=null;$processingStarted=hrtime(true);
+        $this->license()->beginRequest();
         try {
             $method = strtoupper($method);
             if($method==='GET'&&$path==='/api/player-rollout'){return [200,['percentage'=>(int)(($this->store instanceof StateSnapshotReader?$this->store->snapshot():$this->store->load())['playerRollout']['percentage']??100)]];}
@@ -159,7 +161,7 @@ final class Api
                 'code' => $status === 409 && $path === '/api/schedules/block' ? 'SCHEDULE_CONFLICT' : ($status === 404 ? 'NOT_FOUND' : ($status === 403 ? 'FORBIDDEN' : ($error instanceof StateConflict ? 'STATE_CONFLICT' : 'INVALID_REQUEST'))),
                 'message' => SensitiveData::text($error->getMessage() ?: 'Die Anfrage konnte nicht verarbeitet werden.'),
             ]]];
-        } finally {if($attempt===0)$this->dwdFetchCache=[];if($mediaScope!==null&&$this->store instanceof CmsMediaStateStore)$this->store->lightweight($mediaScope);if(is_resource($customerLock??null)){flock($customerLock,LOCK_UN);fclose($customerLock);}if(is_resource($migrationLock)){flock($migrationLock,LOCK_UN);fclose($migrationLock);}}
+        } finally {$this->license()->endRequest();if($attempt===0)$this->dwdFetchCache=[];if($mediaScope!==null&&$this->store instanceof CmsMediaStateStore)$this->store->lightweight($mediaScope);if(is_resource($customerLock??null)){flock($customerLock,LOCK_UN);fclose($customerLock);}if(is_resource($migrationLock)){flock($migrationLock,LOCK_UN);fclose($migrationLock);}}
     }
 
     /** Only the External Control API is exposed to machine credentials. */
@@ -2371,18 +2373,30 @@ final class Api
         $available=$selection['available'] ?? [];
         $slides = [];
         $playableSlidesById=array_column($this->active($state['slides']),null,'id');
-        $projectOverview=AdvertisingService::overviewProjector($this->license()->allows($state,'events')?$this->active($state['events']):[],QualityClock::now());
+        $playerEvents=$this->license()->allows($state,'events')?$this->active($state['events']):[];
+        $eventsById=array_column($state['events'],null,'id');$eventSelections=[];$publicEvents=[];$eventSchedules=null;
+        $projectOverview=AdvertisingService::overviewProjector($playerEvents,QualityClock::now());
         foreach ($directSlide ? [['slideId' => $directSlide['id'], 'durationSeconds' => 12, 'transition' => 'none']] : $available as $item) {
             $slide = $item['slide'] ?? $playableSlidesById[$item['slideId'] ?? ''] ?? null;
             if (!$slide || (!empty($slide['startsAt']) && strtotime($slide['startsAt'])>QualityClock::now()) || (!empty($slide['endsAt']) && strtotime($slide['endsAt'])<=QualityClock::now())) continue;
             $eventId=$slide['eventId'] ?? $channel['eventId'] ?? (!$assignment?($selection['eventContextId']??null):null);
-            $event = $eventId ? $this->first($state['events'], fn(array $candidate): bool => $candidate['id'] === $eventId) : null;
+            $event = $eventId ? ($eventsById[$eventId] ?? null) : null;
             if($event&&!EventLifecycle::visible($event)&&!(!$assignment&&$event['id']===($selection['eventContextId']??null)&&!empty($event['autoArchived'])))$event=null;
-            $event=SlideEventSelection::select($this->license()->allows($state,'events')?$this->active($state['events']):[],is_array($slide['document']['eventSelection'] ?? null)?$slide['document']['eventSelection']:[],$event);
+            $eventSelection=is_array($slide['document']['eventSelection'] ?? null)?$slide['document']['eventSelection']:[];
+            $eventKey=json_encode([$eventSelection,$event['id']??null],JSON_THROW_ON_ERROR);
+            if(!array_key_exists($eventKey,$eventSelections))$eventSelections[$eventKey]=SlideEventSelection::select($playerEvents,$eventSelection,$event);
+            $event=$eventSelections[$eventKey];
             if($event){
-                unset($event['internalNotes'],$event['lockedFields']);
-                $scheduleRules=[];foreach(EasyJobService::roomUseTypes($state['easyjob']['roomUseTypeRules'] ?? []) as $rule)$scheduleRules[$rule['normalizedType']]=$rule;
-                $event['scheduleEntries']=array_values(array_map(static fn(array $entry):array=>array_intersect_key($entry,array_flip(['id','displayCaption','category','startAt','endAt','roomName'])),array_filter($state['eventSchedules'],static fn(array $entry):bool=>($entry['eventId'] ?? '')===$event['id']&&($entry['active'] ?? true)!==false&&!in_array($entry['category'] ?? '',['internal','cancelled'],true)&&($entry['visible'] ?? true)!==false&&($scheduleRules[EasyJobService::normalizedRoomUseType((string)($entry['type'] ?? ''))]['visible'] ?? true)!==false)));
+                if(!isset($publicEvents[$event['id']])){
+                    if($eventSchedules===null){
+                        $eventSchedules=[];$scheduleRules=[];
+                        foreach(EasyJobService::roomUseTypes($state['easyjob']['roomUseTypeRules'] ?? []) as $rule)$scheduleRules[$rule['normalizedType']]=$rule;
+                        foreach($state['eventSchedules'] as $entry)if(($entry['active']??true)!==false&&!in_array($entry['category']??'',['internal','cancelled'],true)&&($entry['visible']??true)!==false&&($scheduleRules[EasyJobService::normalizedRoomUseType((string)($entry['type']??''))]['visible']??true)!==false)$eventSchedules[$entry['eventId']??''][]=array_intersect_key($entry,array_flip(['id','displayCaption','category','startAt','endAt','roomName']));
+                    }
+                    unset($event['internalNotes'],$event['lockedFields']);
+                    $event['scheduleEntries']=$eventSchedules[$event['id']]??[];$publicEvents[$event['id']]=$event;
+                }
+                $event=$publicEvents[$event['id']];
             }
             $slide=$projectOverview($slide);
             $slides[] = array_replace($item,['slide' => $slide, 'event' => $event]);
@@ -3124,7 +3138,7 @@ final class Api
     }
 
     /** @return array<string,mixed> */
-    private function license(): LicenseClient{return $this->licenseClient ?? new LicenseClient();}
+    private function license(): LicenseClient{return $this->licenseClient ?? ($this->fallbackLicenseClient??=new LicenseClient());}
     public function runLicenseSync(): array{$state=$this->state();$changed=$this->refreshLicenseState($state);return ['ran'=>$changed,'status'=>$this->license()->status($state)];}
 
     /** One due renewal per installation; never write a stale request snapshot. */

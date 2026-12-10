@@ -129,7 +129,7 @@ final readonly class PlayerMiddleware implements MiddlewareInterface
         try{$body=\Kiosky\Core\PlayerRequest::decode((string)$request->getBody(),$apiPath);}catch(\RuntimeException $e){return new JsonResponse(['error'=>['code'=>'INVALID_PLAYER_REQUEST','message'=>$e->getMessage()]],$e->getCode(),$pairingCors);}
         $query = $request->getQueryParams();
         unset($query['path']);
-        $api = $this->apiFactory->create(['id' => 'player', 'name' => 'Player', 'email' => '', 'role' => 'viewer'],preg_match('#^/api/player/[^/]+/(commands|heartbeat|capture)$#',$apiPath)===1);
+        $api = $this->apiFactory->create(['id' => 'player', 'name' => 'Player', 'email' => '', 'role' => 'viewer'],preg_match('#^/api/player/[^/]+/(state|commands|heartbeat|proof|capture)$#',$apiPath)===1);
         [$status, $payload] = $api->handle($request->getMethod(), $apiPath, array_merge($query, is_array($body) ? $body : []), $request->getHeaderLine('X-Player-Key'));
         return new JsonResponse($payload, $status, ['Cache-Control' => 'no-store', 'Referrer-Policy'=>'no-referrer']+$pairingCors);
     }

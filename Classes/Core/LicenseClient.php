@@ -7,6 +7,11 @@ use RuntimeException;
 /** Root-provisioned trust; signed last-good grants survive transport failures. */
 final class LicenseClient
 {
+    private int $requestDepth=0;
+    private ?array $requestGrant=null;
+    /** Reuse verified grants only during this API call, including CAS retries. */
+    public function beginRequest():void{if($this->requestDepth++===0)$this->requestGrant=null;}
+    public function endRequest():void{if(--$this->requestDepth===0)$this->requestGrant=null;}
     public const MODULES=['dashboard','events','channels','menus','advertising','media','displays','schedule','operations','integrations','easyjob','crewbrain','parkpay','api','updates'];
     public function __construct(private readonly ?Crypto $crypto=null,private readonly string $platform='cms',private readonly string $version='unknown',private readonly ?\Closure $transport=null){}
     private static function setting(string $name): string{return (string)(defined($name)?constant($name):(getenv($name) ?: ''));}
@@ -36,7 +41,11 @@ final class LicenseClient
     private function write(array &$state,array $client): void{if(!$this->crypto)throw new RuntimeException('CMS-Verschlüsselung fehlt.',503);$state['licensingEncrypted']=$this->crypto->encrypt($client);}
     public function grants(array $state): array {
         if(!self::managed())return self::MODULES;
-        try{$client=$this->stored($state);if(empty($client['lease']))return [];return self::verify($client['lease'],self::authority()[1],$client['instanceId'])['modules'];}catch(\Throwable){return [];}
+        $identity=[$state['licensingEncrypted']??null,self::setting('KIOSKY_LICENSE_SERVER_URL'),self::setting('KIOSKY_LICENSE_PUBLIC_KEY')];
+        if($this->requestDepth>0&&($this->requestGrant['identity']??null)===$identity)return $this->requestGrant['modules'];
+        try{$client=$this->stored($state);$modules=empty($client['lease'])?[]:self::verify($client['lease'],self::authority()[1],$client['instanceId'])['modules'];}catch(\Throwable){$modules=[];}
+        if($this->requestDepth>0)$this->requestGrant=['identity'=>$identity,'modules'=>$modules];
+        return $modules;
     }
     public function allows(array $state,string ...$modules): bool{return !array_diff($modules,$this->grants($state));}
     public static function required(string $path): array {

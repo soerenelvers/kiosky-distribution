@@ -1,4 +1,5 @@
-## [3.64.2]
+## [3.64.3]
 
-- Preset-Ausführung und Preset-Kataloge in WordPress/TYPO3 ohne Auflistung oder Migration der gesamten Mediathek. Der Auslöseweg lädt im Backend keine Medien-, Slide-, Vorlagen- oder Displaykataloge neu; geänderte Kanalpositionen werden direkt aus dem Ergebnis übernommen. Player wechseln Inhalt ohne Neustart und ohne Änderung ihrer Verbindungsdaten.
-- Betriebsmonitor liest den Verbindungsstatus alle 15 Sekunden neu statt alte Beobachtungen nur erneut zu zeichnen. Der vom Server bestätigte Online-Zustand wird nicht mehr anhand einer abweichenden Browseruhr umgedeutet. Überholte Statusantworten werden verworfen; kurz fehlgeschlagene Abfragen behalten den letzten bestätigten Stand. Echte Offline-Erkennung und ihre Fristen bleiben unverändert. Eingaben in den Warnungssteuerungen werden beim passiven Statusabruf erhalten.
+- Wiederholte Lizenzentschlüsselung und RSA-Prüfung bei der Ausspielauflösung innerhalb eines Abrufs zusammengefasst. WordPress/TYPO3 beginnen bei jedem API-Aufruf frisch; Standalone begrenzt die Wiederverwendung auf die synchrone Ausspielauflösung. Geänderte verschlüsselte Lizenzdaten und Prüfschlüssel werden auch innerhalb des Abrufs erneut geprüft. Modulfreigaben, Signaturprüfung und Entkopplung bleiben verbindlich.
+- Player-Inhaltsabrufe in WordPress und TYPO3 laden keine CMS-Benutzerlisten mehr. Zugewiesene Medien und Schriften werden weiterhin gezielt nach Geräteautorisierung aufgelöst. Die Benutzerlisten der Verwaltungsoberfläche bleiben erhalten.
+- Veranstaltungsauswahl und öffentliche Ablaufdaten werden pro Ausspielantwort wiederverwendet; verknüpfte Veranstaltungen benötigen keine Projektion des gesamten Veranstaltungskatalogs. Zeitpläne, Warnungen und Befehle behalten den bisherigen Abrufrhythmus.
