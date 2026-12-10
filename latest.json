@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "source_commit": "e2b3335e18653c9d729a772ca3ab4914576b010b",
+  "source_commit": "b7fb58ce4c3e19a1fc04800534810af9566af0b9",
   "product": "kiosky",
-  "version": "3.64.3",
-  "released_at": "2026-12-10T14:13:28.954Z",
+  "version": "3.64.4",
+  "released_at": "2026-12-10T19:37:03.177Z",
   "channel": "stable",
-  "release_notes": "## [3.64.3]\n\n- Wiederholte Lizenzentschlüsselung und RSA-Prüfung bei der Ausspielauflösung innerhalb eines Abrufs zusammengefasst. WordPress/TYPO3 beginnen bei jedem API-Aufruf frisch; Standalone begrenzt die Wiederverwendung auf die synchrone Ausspielauflösung. Geänderte verschlüsselte Lizenzdaten und Prüfschlüssel werden auch innerhalb des Abrufs erneut geprüft. Modulfreigaben, Signaturprüfung und Entkopplung bleiben verbindlich.\n- Player-Inhaltsabrufe in WordPress und TYPO3 laden keine CMS-Benutzerlisten mehr. Zugewiesene Medien und Schriften werden weiterhin gezielt nach Geräteautorisierung aufgelöst. Die Benutzerlisten der Verwaltungsoberfläche bleiben erhalten.\n- Veranstaltungsauswahl und öffentliche Ablaufdaten werden pro Ausspielantwort wiederverwendet; verknüpfte Veranstaltungen benötigen keine Projektion des gesamten Veranstaltungskatalogs. Zeitpläne, Warnungen und Befehle behalten den bisherigen Abrufrhythmus.",
-  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.64.3",
+  "release_notes": "## [3.64.4]\n\n- Reguläre Player-Statusmeldungen in den vorhandenen Inhaltsabruf integriert. Heartbeats werden ungefähr alle 15 Sekunden sowie beim nächsten Abruf nach Slide-/Kanalwechsel übertragen; Slidewechsel erzeugen keine zusätzlichen PHP-/API-Aufrufe mehr. Inhalte, Warnungen und Befehle behalten den Fünfsekundentakt. Ausdrückliche Befehlsbestätigungen bleiben unmittelbar; bisherige GET-State- und Heartbeat-Endpunkte bleiben kompatibel.\n- ParkPay-Projektionen von der Speicher-/Verlauf-Basis getrennt. Temporäre Buchungslinks verursachen keine Vollschreibvorgänge für reine Player-Telemetrie mehr; gespeicherte Inhalte und Verlauf werden nicht durch abgeleitete Links aufgebläht. Player-Inhalte enthalten die freigegebenen Links weiterhin.\n- Kombinierte Player-Abrufe behalten Geräteschlüsselprüfung, Größenlimits, Lizenzprüfung, gezielte Medien-/Schriftauflösung und Offline-Erkennung. Eingeschobene Statusfelder können weder Geräte registrieren noch Routing ändern oder Befehle bestätigen. Vorschau-/Schriftabrufe bleiben reine GET-Lesevorgänge.",
+  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.64.4",
   "minimum_requirements": {
     "node": "22.5",
     "php": "8.2",
@@ -14,34 +14,34 @@
     "typo3": "13.4"
   },
   "compatibility": {
-    "core_version": "3.64.3",
+    "core_version": "3.64.4",
     "api_version": "1",
-    "wordpress_plugin_version": "3.64.3",
-    "typo3_extension_version": "3.64.3"
+    "wordpress_plugin_version": "3.64.4",
+    "typo3_extension_version": "3.64.4"
   },
   "components": {
     "core": {
-      "version": "3.64.3",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.3.zip?ref=v3.64.3",
-      "sha256": "8e084a1e65aa92050772a81d4ca00821a685912bb51fcd309c4629bcdd8cadca"
+      "version": "3.64.4",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.4.zip?ref=v3.64.4",
+      "sha256": "bf67c87c77a191579da0755244afa2cf490bcc09779329c98cedc3a0d7833ed4"
     },
     "standalone": {
-      "version": "3.64.3",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.3.zip?ref=v3.64.3",
-      "sha256": "8e084a1e65aa92050772a81d4ca00821a685912bb51fcd309c4629bcdd8cadca"
+      "version": "3.64.4",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.4.zip?ref=v3.64.4",
+      "sha256": "bf67c87c77a191579da0755244afa2cf490bcc09779329c98cedc3a0d7833ed4"
     },
     "wordpress": {
-      "version": "3.64.3",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.64.3.zip?ref=v3.64.3",
-      "sha256": "d09cd7820bbd96161405b238a55ee350a02e9761337912ea8a00f277522e85df",
+      "version": "3.64.4",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.64.4.zip?ref=v3.64.4",
+      "sha256": "577c2f4fe3426acc424afdb64128193d1b061addcb4a022c774c0ce6a0869071",
       "requires_php": "8.1",
       "requires_wordpress": "6.6",
       "tested_up_to": "7.2"
     },
     "typo3": {
-      "version": "3.64.3",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.64.3.zip?ref=v3.64.3",
-      "sha256": "1b86afbe8b3410d5b68a4bc62434090410a103f009059c1eed15e030309a4675",
+      "version": "3.64.4",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.64.4.zip?ref=v3.64.4",
+      "sha256": "8eda1f55a59f003a0dc85a98d8a1578df643f8a0ebe352493dceb568be3eb25c",
       "package": "casesound/kiosky",
       "requires_php": "8.2",
       "supported_typo3": [

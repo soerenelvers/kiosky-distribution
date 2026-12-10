@@ -1,5 +1,40 @@
 # Ressourcenverbrauch der Player-Abrufe
 
+## Weiterer Schritt ab 3.64.4
+
+Die gemeinsame Player-Oberfläche überträgt den regulären Heartbeat zusammen mit
+dem nächsten Inhaltsabruf (`POST /api/player/{slug}/state` mit `heartbeat`). Die
+übrigen Inhaltsabrufe bleiben GET. Slidewechsel und ein separater Status-Timer
+erzeugen keine zusätzlichen HTTP-Anfragen mehr. Die Inhaltsabfrage bleibt bei
+fünf Sekunden; Status, Diagnose und Ausspielnachweise werden ungefähr alle
+15 Sekunden sowie beim nächsten Abruf nach einem Slide-/Kanalwechsel übertragen.
+Ausdrückliche Befehlsbestätigungen nutzen weiterhin
+sofort den bisherigen Heartbeat-Endpunkt. Alte Player bleiben kompatibel.
+
+Ein kombinierter Abruf wird mit demselben Geräteschlüssel autorisiert und darf
+weder einen Player registrieren noch Befehle bestätigen. Vorschau und
+Schriftdownload bleiben GET. WordPress kann die reine Statusänderung weiterhin
+in der kleinen Laufzeitoption speichern. Temporäre ParkPay-Links werden erst
+nach dem Speichersnapshot projiziert und vor dem Speichern entfernt; sie können
+deshalb nicht mehr den Status-Schnellweg als vermeintliche Inhaltsänderung
+verwerfen. Öffentliche Links bleiben in der autorisierten Ausgabe vorhanden.
+
+Der Browsertest unterstützt `KIOSKY_LOAD_PLAYERS=50`. Bei 15 Playern mit
+Dreisekunden-Slides sank die Zahl der Player-Anfragen im Zwölfsekundenfenster von
+108 (36 State, 72 Heartbeat) auf 35 (davon acht kombinierte State-Abrufe).
+Es gab keine regulären zusätzlichen Heartbeat-Anfragen; Warnungen und Befehle
+funktionierten weiter. Der native WordPress-Speichertest prüft außerdem 50
+simulierte Player und reine Statusänderungen mit aktiver ParkPay-Verknüpfung.
+Die HTTP-Smokes prüfen kombinierte Abrufe in echten WordPress-/TYPO3-Installationen.
+
+Die Kosten zusätzlicher Netzwerkverbindungen sind nicht null. Das Ziel von
+30–50 Playern ist mit dem konkreten Datenbestand und der jeweiligen PHP-/MySQL-
+Konfiguration zu prüfen; der Browsertest ersetzt keine Kapazitätsmessung auf Plesk.
+Die gemeinsame Oberfläche wird nach einem Serverupdate beim nächsten freigegebenen
+Web-Player-Update geladen; ein gezieltes Neuladen des Players übernimmt sie sofort.
+
+## Optimierung ab 3.64.3
+
 Ab 3.64.3 vermeiden die drei Ausgaben wiederholte Arbeit innerhalb einer
 Ausspielantwort. Der Fünfsekundentakt für Inhalte, Warnungen und Befehle und die
 15-sekündlichen Heartbeats bleiben unverändert.

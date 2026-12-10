@@ -107,7 +107,7 @@ final class Api
             // Authenticate before allowing an incoming request to cause outbound work.
             if($method==='GET'&&$path==='/api/settings/features'){
                 $this->assertRolePermission($method,$path);$this->refreshLicenseState($state);
-            }elseif($method==='GET'&&preg_match('#^/api/player/([^/]+)/state$#',$path,$licensePlayer)){
+            }elseif(in_array($method,['GET','POST'],true)&&preg_match('#^/api/player/([^/]+)/state$#',$path,$licensePlayer)){
                 $display=$this->first($state['displays'],static fn(array $item):bool=>($item['slug'] ?? '')===rawurldecode($licensePlayer[1])&&empty($item['deletedAt'])&&($item['status'] ?? '')!=='archived');
                 if($display&&$playerKey!==''&&(PlayerConnections::authenticate($state,$display,$playerKey)!==null||hash_equals((string)($display['playerKey'] ?? ''),$playerKey)))$this->refreshLicenseState($state);
             }
@@ -116,8 +116,8 @@ final class Api
             $statusOnly=$path==='/api/operations/live'||preg_match('#^/api/player/[^/]+/(heartbeat|commands|proof|capture)$#D',$path)===1;
             $lifecycleChanged=!$statusOnly&&!str_starts_with($path,'/api/content-transfer/migration/')&&!preg_match('#^/api/displays/[^/]+/simulate$#',$path)&&EventLifecycle::synchronize($state);
             if($path!=='/api/operations/live')foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
-            if($path!=='/api/operations/live'&&!empty($state['parkpayState']['links'])&&$this->license()->allows($state,'parkpay')&&$this->license()->allows($state,'integrations'))foreach($state['events'] as &$parkEvent)$parkEvent=array_replace($parkEvent,ParkPay::publicLinks($state['parkpayState'],$parkEvent['id']));unset($parkEvent);
             $historyBefore=$state;
+            if(!$statusOnly&&$path!=='/api/operations/live'&&!empty($state['parkpayState']['links'])&&$this->license()->allows($state,'parkpay')&&$this->license()->allows($state,'integrations'))foreach($state['events'] as &$parkEvent)$parkEvent=array_replace($parkEvent,ParkPay::publicLinks($state['parkpayState'],$parkEvent['id']));unset($parkEvent);
             $parkpayInput=null;if(in_array($method,['POST','PUT'],true)&&preg_match('#^/api/events(?:/[^/]+)?$#',$path)&&array_key_exists('parkpay',$body)){
                 $this->assertRolePermission($method,$path);$this->license()->assertPath($state,'/api/integrations/parkpay');
                 if(!is_array($body['parkpay']))throw new RuntimeException('Ungültige ParkPay-Eingaben.',422);$parkpayInput=$body['parkpay'];unset($body['parkpay']);
@@ -128,7 +128,7 @@ final class Api
             }
             if(($lifecycleChanged||$result[2]&&preg_match('#^/api/(events|integrations/(easyjob|crewbrain)/import|content-transfer|trash)(/|$)#',$path))&&!empty($state['parkpayState']['links'])&&!$statusOnly){ParkPay::capture($state['parkpayState'],$state['events']);if($parkpayInput!==null){$key=$ev['id'].':'.($parkpayInput['occurrenceId']??$ev['id']);if(!empty($state['parkpayState']['links'][$key]['validationError']))throw new RuntimeException($state['parkpayState']['links'][$key]['validationError'],422);}}
 
-            if(preg_match('#^/api/(?:player/[^/]+/state|displays/[^/]+/output)$#',$path)&&$method==='GET'){
+            if(preg_match('#^/api/(?:player/[^/]+/state|displays/[^/]+/output)$#',$path)&&($method==='GET'||($method==='POST'&&str_starts_with($path,'/api/player/')))){
                 if(str_starts_with($path,'/api/player/'))$result[1]=$this->license()->playback($state,$result[1]);
                 if($this->store instanceof CmsMediaStateStore){
                     $resolved=$this->store->playbackMedia($result[1]);
@@ -141,18 +141,18 @@ final class Api
                 }
             }
             if ($result[2] && preg_match('#^/api/(events|slides|templates|trash|integrations/(easyjob|crewbrain)/import)(?:/|$)#',$path) && !empty($state['advertisingSettings']['enabled'])) $this->synchronizeAdvertising($state);
-            if($result[2]&&$method!=='GET'&&!str_starts_with($path,'/api/player/')&&!str_starts_with($path,'/api/content-transfer/'))ContentHistory::capture($state,$historyBefore,(string)($this->identity['name']??$this->identity['id']));
             if($path!=='/api/operations/live')foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
+            if($result[2]&&$method!=='GET'&&!str_starts_with($path,'/api/player/')&&!str_starts_with($path,'/api/content-transfer/'))ContentHistory::capture($state,$historyBefore,(string)($this->identity['name']??$this->identity['id']));
             if ($result[2] || $lifecycleChanged) {
                 $state['updatedAt'] = $this->now();
                 $migrationSaving=!empty($state['_migrationSaving']);unset($state['_migrationSaving']);
-                $heartbeatSaved=$method==='POST'&&preg_match('#^/api/player/[^/]+/heartbeat$#D',$path)&&!$lifecycleChanged&&$this->store instanceof PlayerHeartbeatStore&&$this->store->saveHeartbeat($historyBefore,$state);
+                $heartbeatSaved=$method==='POST'&&preg_match('#^/api/player/[^/]+/(heartbeat|state)$#D',$path)&&!$lifecycleChanged&&$this->store instanceof PlayerHeartbeatStore&&$this->store->saveHeartbeat($historyBefore,$state);
                 if(!$heartbeatSaved){if($this->store instanceof CmsMediaStateStore&&($migrationSaving||($method==='POST'&&preg_match('#^/api/customer-content/[^/]+/approve$#',$path))))$this->store->saveMigration($state);else $this->store->save($state);}
                 if(isset($state['customerContent'])&&preg_match('#^/api/customer-(portal|content)(/|$)#',$path))try{$this->customerVault?->clean($state['customerContent']['uploads']);}catch(\Throwable){}
                 if ($this->store instanceof CmsMediaStateStore) $result[1] = $this->store->resolveReferences($result[1]);
             }
             if(!$this->canReadPlayerKeys()&&!str_starts_with($path,'/api/player/')&&!str_starts_with($path,'/api/player-pairings'))$result[1]=$this->withoutPlayerKeys($result[1]);
-            if($method==='GET'&&preg_match('#^/api/player/[^/]+/state$#',$path)&&!array_key_exists('fontId',$body))$result[1]['responseTiming']=['serverSentAtMs'=>(int)round(QualityClock::micro()*1000),'processingMs'=>max(0,(hrtime(true)-$processingStarted)/1000000)];
+            if(in_array($method,['GET','POST'],true)&&preg_match('#^/api/player/[^/]+/state$#',$path)&&!array_key_exists('fontId',$body))$result[1]['responseTiming']=['serverSentAtMs'=>(int)round(QualityClock::micro()*1000),'processingMs'=>max(0,(hrtime(true)-$processingStarted)/1000000)];
             return [$result[0], $result[1]];
         } catch (Throwable $error) {
             if ($error instanceof StateConflict && $attempt < 2 && ($this->identity['actorType'] ?? '') !== 'api_key' && !preg_match('#^/api/(media|integrations|content-transfer|content-packages)(?:/|$)#',$path)){if(is_resource($customerLock)){flock($customerLock,LOCK_UN);fclose($customerLock);$customerLock=null;}return $this->handle($method,$path,$body,$playerKey,$attempt+1);}
@@ -2318,6 +2318,15 @@ final class Api
         $connectionId=$display?PlayerConnections::authenticate($state,$display,$playerKey):null;
         if(!$connectionId&&str_starts_with($playerKey,'pc.'))throw new RuntimeException('Player wurde entkoppelt. Bitte erneut koppeln.',410);
         if (!$display || (!$connectionId&&!hash_equals((string)($display['playerKey'] ?? ''), $playerKey))) throw new RuntimeException('Display wurde nicht gefunden.', 404);
+        $heartbeatChanged=false;$proofAccepted=[];
+        if($action==='state'&&$method==='POST'){
+            if(!is_array($body['heartbeat']??null)||!empty($body['preview'])||array_key_exists('fontId',$body))throw new RuntimeException('Ungültiger kombinierter Player-Abruf.',422);
+            // A poll never registers players or acknowledges undelivered commands.
+            $heartbeatBody=array_replace($body['heartbeat'],['registerPlayer'=>false,'acknowledgedCommandIds'=>[]]);
+            $heartbeatResult=$this->player($state,'POST',$slug,'heartbeat',$heartbeatBody,$playerKey);
+            $proofAccepted=$heartbeatResult[1]['proofAccepted']??[];$heartbeatChanged=$heartbeatResult[2];
+            $rawDisplay=$state['displays'][$this->index($state['displays'],(string)$display['id'])];$display=$rawDisplay;$method='GET';
+        }
         if($action==='state')$display=$this->listCollection(array_replace($state,['displays'=>[$rawDisplay]]),'displays')[0];
         if($action==='capture'&&$method==='POST'){if(!$connectionId)throw new RuntimeException('Einzelne Player-Kopplung erforderlich.',403);if(!$this->fontStorage)throw new RuntimeException('Geschützter Playerspeicher ist nicht verfügbar.',503);$player=$state['playerPairings'][$this->index($state['playerPairings'],$connectionId)];$this->fontStorage->playerSnapshots()->receive($connectionId,$player['captureRequest']??[],$body);return $this->ok(['ok'=>true]);}
         if($action==='heartbeat'&&$method==='POST'&&($body['registerPlayer']??false)===true&&!$connectionId)return $this->ok(PlayerConnections::register($state,$display,(string)($body['registrationSecret']??''),(string)($body['platform']??'Web Player')),true);
@@ -2444,6 +2453,7 @@ final class Api
         if($connectionId){$playerIdentity=array_intersect_key($playerIdentity??[],array_flip(['id','name']));$pairing=$state['playerPairings'][$this->index($state['playerPairings'],$connectionId)];$request=$pairing['captureRequest']??null;$playerIdentity['captureRequest']=$request&&$request['expiresAt']>microtime(true)*1000?$request:null;}
         if($connectionId)unset($display['playerKey'],$display['playerConnections']);
         $output=[
+            'proofAccepted'=>$proofAccepted,
             'player'=>$playerIdentity,
             'fonts'=>$fonts, 'display' => $display, 'channel' => $channel, 'directSlide' => $directSlide, 'assignment' => $assignment,
             'slides' => $slides, 'warningPresentation'=>['nextChangeAtMs'=>$warningPresentation['nextChangeAtMs']], 'emergency' => $emergency, 'warning' => $emergency,
@@ -2453,7 +2463,7 @@ final class Api
             'playbackSync' => $playbackSync, 'contentRevision'=>$revision, 'commands' => $preview?[]:$commands, 'serverTime' => $serverTime,
         ];
         $flowChanged=false;if(!$preview&&($flowSchedules||!empty($state['eventAutomation']['observations'][$display['id']]))&&$this->license()->allows($state,'events','schedule','operations','channels','displays')){$state['eventAutomation']??=EventAutomation::empty();$flowChanged=EventAutomation::observe($state['eventAutomation'],$flowSchedules,array_replace($display,['matrixId'=>$matrixLayout['id']??null]),$output,QualityClock::micro());}
-        return $this->ok($output,$changed||$deliveryChanged||$handoffChanged||$presetTriggerChanged||$flowChanged||$presentationChanged);
+        return $this->ok($output,$heartbeatChanged||$changed||$deliveryChanged||$handoffChanged||$presetTriggerChanged||$flowChanged||$presentationChanged);
     }
 
     /** @param array<string,mixed> $state @param array<string,mixed>|null $matrix @return array<string,mixed>|null */
