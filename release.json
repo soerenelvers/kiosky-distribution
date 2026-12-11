@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "source_commit": "3a3b99405367dbfcf98d798ba057df1976453bc6",
+  "source_commit": "28840f1caae110ba394b55a5f90ab2e55e2ec260",
   "product": "kiosky",
-  "version": "3.64.5",
-  "released_at": "2026-12-11T09:44:28.823Z",
+  "version": "3.64.6",
+  "released_at": "2026-12-11T11:02:51.518Z",
   "channel": "stable",
-  "release_notes": "## [3.64.5]\n\n- Windows-Player-Update toleriert kurzzeitig gesperrte EXE-Dateien nach dem Schließen des Players durch begrenzte Wiederholungen. Teilweise ersetzte Dateien und dauerhafte Fehler werden nicht erneut verändert; Integritätsprüfung, Versionsschutz und Rückfall bleiben erhalten. Nativer Regressionstest hält die Datei gezielt bis nach dem Beenden gesperrt.\n\n- Übersicht mit aktueller beziehungsweise nächster heutiger und danach folgender freigegebener Veranstaltung. Entwürfe erscheinen nicht in den Veranstaltungskarten. Die Standortzeitzone und Serverzeit bestimmen die Anzeige.\n- Eigene Liste der heutigen geplanten Content-Wechsel mit Beginn und Ende, Zielen, Inhalten sowie wiederkehrenden Zeitzuweisungen und Veranstaltungsabläufen. Vergangene und noch bevorstehende Wechsel bleiben unterscheidbar; die Liste ist kein Ausspielnachweis.\n- Ein schmaler, autorisierter Lesezugriff ersetzt vier vollständige Katalogabfragen der Übersicht. Keine Slide-Dokumente, Mediathek-Auflistung, Benutzerlisten oder Speicheränderungen beim Öffnen. DWD-Ziele werden ohne zusätzliche Standort-/Konfigurationsabfragen übernommen; passive Aktualisierung nur bei sichtbarer Übersicht. Gemeinsame, mobil bedienbare Oberfläche für Standalone, WordPress und TYPO3.",
-  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.64.5",
+  "release_notes": "## [3.64.6]\n\n- Schnellaktionen auf der Übersicht zentral über ein Zahnrad bearbeiten: hinzufügen, umbenennen, Beschreibung und Aktion ändern, entfernen und per Ziehen oder Pfeiltasten sortieren. Speicherung für alle Geräte und Benutzer; Bearbeitung ausschließlich mit tatsächlichen Administrator-Einstellungsrechten.\n- Auswahl aus 33 bekannten Aktionen für Slides, Medienimport, Kanäle, Displays, Gruppen, Matrizen, Veranstaltungen, Vorlagen, Zeitplanung, Presets, Warnungen und Modulansichten. Ein bestimmtes Preset bleibt ausdrücklich zu bestätigen; Warnungen werden über die vorhandene Ziel-/Laufzeitsteuerung vorbereitet.\n- Rollen- und Modulfilter, geschützte konkurrierende Änderungen, leere Auswahl und Abbrechen, responsive Bedienung und Erhalt beim Systemumzug. Die vorhandenen Übersichtsabfragen liefern die kleine Konfiguration mit; keine zusätzlichen periodischen oder Player-Abrufe.",
+  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.64.6",
   "minimum_requirements": {
     "node": "22.5",
     "php": "8.2",
@@ -14,34 +14,34 @@
     "typo3": "13.4"
   },
   "compatibility": {
-    "core_version": "3.64.5",
+    "core_version": "3.64.6",
     "api_version": "1",
-    "wordpress_plugin_version": "3.64.5",
-    "typo3_extension_version": "3.64.5"
+    "wordpress_plugin_version": "3.64.6",
+    "typo3_extension_version": "3.64.6"
   },
   "components": {
     "core": {
-      "version": "3.64.5",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.5.zip?ref=v3.64.5",
-      "sha256": "557a3bb0f7d46a3c5fae6c20e6e3a9d281b83cd0096b2d1079cfe7524b5024cd"
+      "version": "3.64.6",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.6.zip?ref=v3.64.6",
+      "sha256": "0085f012cf31039ff4375b7bb2301d21d04e0aa6c012a735f9ddd6c3e5f8d69b"
     },
     "standalone": {
-      "version": "3.64.5",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.5.zip?ref=v3.64.5",
-      "sha256": "557a3bb0f7d46a3c5fae6c20e6e3a9d281b83cd0096b2d1079cfe7524b5024cd"
+      "version": "3.64.6",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.6.zip?ref=v3.64.6",
+      "sha256": "0085f012cf31039ff4375b7bb2301d21d04e0aa6c012a735f9ddd6c3e5f8d69b"
     },
     "wordpress": {
-      "version": "3.64.5",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.64.5.zip?ref=v3.64.5",
-      "sha256": "c98abd43b575379d484ba6286eec3558299ba03e7fdaf29b648d901bd6dc33f3",
+      "version": "3.64.6",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.64.6.zip?ref=v3.64.6",
+      "sha256": "cefbd2c9c3ac35909bb8a250d682672606fc05ae45395699549d05fef7bb2ef3",
       "requires_php": "8.1",
       "requires_wordpress": "6.6",
       "tested_up_to": "7.2"
     },
     "typo3": {
-      "version": "3.64.5",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.64.5.zip?ref=v3.64.5",
-      "sha256": "5fd56feae16f38d8ee40d5e64eb991718672429450e963c2ea3369c154c21028",
+      "version": "3.64.6",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.64.6.zip?ref=v3.64.6",
+      "sha256": "8beebcf732cd2354639247ec85b77e810f2ab838c3146c78f56cf05b262ebb82",
       "package": "casesound/kiosky",
       "requires_php": "8.2",
       "supported_typo3": [

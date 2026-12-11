@@ -37,6 +37,7 @@ final readonly class ApiController
         if (!$this->permissions->isApiGranted($request->getMethod(), $apiPath, $backendUser)) {
             return new JsonResponse(['error' => ['code' => 'FORBIDDEN', 'message' => 'Für diese Kiosky-Aktion fehlt die TYPO3-Berechtigung.']], 403, ['Cache-Control' => 'no-store']);
         }
+        if($apiPath==='/api/settings/dashboard-quick-actions'&&$request->getMethod()==='PUT'&&!is_array(json_decode((string)$request->getBody())->items??null))return new JsonResponse(['error'=>['message'=>'Bitte eine Liste von Schnellaktionen übergeben.']],422);
         $body = json_decode((string)$request->getBody(), true);
         $apiRole = match ($role) {
             'administrator', 'admin', 'manager' => 'admin',
@@ -73,10 +74,10 @@ final readonly class ApiController
             && !$this->permissions->isGranted(PermissionService::MANAGE_SETTINGS, $backendUser)) {
             return new JsonResponse(['error' => ['code' => 'FORBIDDEN', 'message' => 'Schnittstellen dürfen nur von TYPO3-Administratoren verwaltet werden.']], 403);
         }
-        $api = $this->apiFactory->create($identity,$apiPath==='/api/dashboard/summary'&&$request->getMethod()==='GET');
+        $api = $this->apiFactory->create($identity,$apiPath==='/api/dashboard/summary'&&$request->getMethod()==='GET'||$apiPath==='/api/settings/dashboard-quick-actions');
         $query = $request->getQueryParams();
         unset($query['path']);
-        if ($apiPath === '/api/settings/menus' || $apiPath === '/api/menus' || str_starts_with($apiPath,'/api/menus/')) $query = [];
+        if ($apiPath === '/api/settings/dashboard-quick-actions' || $apiPath === '/api/settings/menus' || $apiPath === '/api/menus' || str_starts_with($apiPath,'/api/menus/')) $query = [];
         [$status, $payload] = $api->handle(
             $request->getMethod(),
             $apiPath,

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace Kiosky\Core;
 require_once __DIR__.'/EventLifecycle.php';
+require_once __DIR__.'/DashboardQuickActions.php';
 require_once __DIR__.'/ExternalSchedule.php';
 require_once __DIR__.'/EventAutomation.php';
 
@@ -59,6 +60,6 @@ final class DashboardSummary
         }
         usort($changes,static fn(array $a,array $b):int=>strcmp($a['at'],$b['at'])?:strcmp($a['kind'],$b['kind'])?:strcmp($a['id'],$b['id']));$future=array_values(array_filter($changes,static fn(array $r):bool=>self::time($r['at'])>$now));
         $warnings=[];if($has('operations')&&$has('displays'))foreach($locations as $l)if(!empty($l['warningAreaCode']))$warnings[]=['id'=>$l['id'],'name'=>$l['name'],'warningAreaCode'=>$l['warningAreaCode'],'dwdEnabled'=>($input['dwd'][$l['id']]['enabled']??true)!==false];
-        return ['serverTime'=>self::stamp($now),'timezone'=>$zone->getName(),'today'=>$today,'events'=>['total'=>$eventCount,'current'=>$current['card']??null,'next'=>$next['card']??null],'displays'=>['total'=>count($displays),'online'=>count(array_filter($displays,$online)),'landscape'=>$count('landscape'),'portrait'=>$count('portrait')],'channels'=>['published'=>count(array_filter($channels,static fn(array $c):bool=>($c['status']??'')==='published'))],'changes'=>['total'=>count($changes),'remaining'=>count($future),'next'=>$future[0]??null,'items'=>array_slice($changes,0,200),'truncated'=>count($changes)>200],'warningLocations'=>$warnings];
+        return ['quickActions'=>DashboardQuickActions::snapshot($input['dashboardQuickActions']??null),'serverTime'=>self::stamp($now),'timezone'=>$zone->getName(),'today'=>$today,'events'=>['total'=>$eventCount,'current'=>$current['card']??null,'next'=>$next['card']??null],'displays'=>['total'=>count($displays),'online'=>count(array_filter($displays,$online)),'landscape'=>$count('landscape'),'portrait'=>$count('portrait')],'channels'=>['published'=>count(array_filter($channels,static fn(array $c):bool=>($c['status']??'')==='published'))],'changes'=>['total'=>count($changes),'remaining'=>count($future),'next'=>$future[0]??null,'items'=>array_slice($changes,0,200),'truncated'=>count($changes)>200],'warningLocations'=>$warnings];
     }
 }

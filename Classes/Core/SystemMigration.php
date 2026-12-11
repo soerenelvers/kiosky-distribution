@@ -14,7 +14,7 @@ final class SystemMigration
     public const FORMAT='kiosky-system-migration';
     public const LIMIT=128000000;
     public const COLLECTIONS=['events','eventSchedules','slides','slideVersions','templates','channels','locations','groups','displays','matrices','schedules','assignments','presets','warningTemplates','warnings','presetTriggers','presetTriggerRuns','mediaFolders','mediaAssets'];
-    public const SETTINGS=['parkpayState','featureSettings','scheduleTargetOrder','eventTypeCatalog','eventEditorSettings','eventTemplates','publicCalendarSettings','advertisingSettings','menuSettings','menuShare','navigationOrder','titleExclusions','fonts','playerHealthSettings','eventAutomation'];
+    public const SETTINGS=['dashboardQuickActions','parkpayState','featureSettings','scheduleTargetOrder','eventTypeCatalog','eventEditorSettings','eventTemplates','publicCalendarSettings','advertisingSettings','menuSettings','menuShare','navigationOrder','titleExclusions','fonts','playerHealthSettings','eventAutomation'];
     public const EXTRA=['users','apiUsers','menuAccess','contentChannelAccess','menuSubscriptions','dwd','dwdPresentations','presetHandoffs','crewbrain','easyjob','parkpayCredential','activeEventSource','externalSources','trash','playerPairings'];
     private const AAD='kiosky-system-migration:1';
     private static function password(mixed $value):string{if(!is_string($value)||strlen($value)<12||strlen($value)>256)throw new RuntimeException('Das Paketpasswort muss 12 bis 256 UTF-8-Bytes lang sein.',422);return $value;}
@@ -57,9 +57,10 @@ final class SystemMigration
     }
     public static function validate(array $payload):void
     {
+        require_once __DIR__.'/DashboardQuickActions.php';
         if(($payload['schema'] ?? null)!==1||(!is_string($payload['id'] ?? null)||!preg_match('/^[a-f0-9-]{16,64}$/D',$payload['id']))||!in_array($payload['source']['platform'] ?? '',['standalone','wordpress','typo3'],true)||!is_array($payload['state'] ?? null))throw new RuntimeException('Ungültiger Umzugsinhalt.',422);
         $nodes=0;$visit=static function(mixed $value,int $depth=0)use(&$visit,&$nodes):void{if(++$nodes>1000000||$depth>64)throw new RuntimeException('Das Umzugspaket ist zu komplex.',422);if(is_array($value))foreach($value as $key=>$entry){if(in_array($key,['__proto__','constructor','prototype'],true))throw new RuntimeException('Ungültiger Eigenschaftsname im Umzugspaket.',422);$visit($entry,$depth+1);}};$visit($payload);
-        $state=$payload['state'];$ids=[];
+        $state=$payload['state'];if(array_key_exists('dashboardQuickActions',$state))DashboardQuickActions::snapshot($state['dashboardQuickActions']);$ids=[];
         foreach([...self::COLLECTIONS,'users','apiUsers'] as $name){$records=$state[$name] ?? null;if(!is_array($records)||!array_is_list($records)||count($records)>10000)throw new RuntimeException('Ungültige Sammlung: '.$name,422);$ids[$name]=[];foreach($records as $record){$id=$record['id'] ?? null;if(!is_string($id)||$id===''||strlen($id)>200||preg_match('/[\x00-\x1f]/',$id)||isset($ids[$name][$id]))throw new RuntimeException('Ungültige oder doppelte Kennung: '.$name,422);$ids[$name][$id]=true;}}
         if(!empty($state['eventAutomation']))EventAutomation::validateStorage($state['eventAutomation'],$state['events']);
         if(isset($state['playerPairings'])){if(!is_array($state['playerPairings'])||!array_is_list($state['playerPairings'])||count($state['playerPairings'])>10000)throw new RuntimeException('Ungültige Player-Kopplungen.',422);$seen=[];foreach($state['playerPairings'] as $p){if(!is_array($p))throw new RuntimeException('Ungültige Player-Kopplung.',422);$display=null;foreach($state['displays'] as $d)if($d['id']===($p['displayId']??null)){$display=$d;break;}if(empty($payload['includeCredentials'])||!$display||!preg_match('/^[a-f0-9-]{32,36}$/D',$p['id']??'')||isset($seen[$p['id']])||($p['credentialVersion']??0)!==1||($p['status']??'')!=='paired'||!preg_match('/^[a-f0-9]{64}$/D',$p['secretHash']??'')||($p['displayKeyHash']??'')!==hash('sha256',(string)($display['playerKey']??''))||isset($p['secret']))throw new RuntimeException('Ungültige Player-Kopplung.',422);$seen[$p['id']]=true;}}
@@ -75,6 +76,7 @@ final class SystemMigration
     }
     public static function snapshot(array $source,string $platform,string $version,array $users,bool $credentials,?callable $assetData=null,?callable $fontData=null):array
     {
+        require_once __DIR__.'/DashboardQuickActions.php';
         $state=array_intersect_key($source,array_flip([...self::COLLECTIONS,...self::SETTINGS,...self::EXTRA]));
         foreach(self::COLLECTIONS as $key)$state[$key]=array_values($state[$key] ?? []);
         $playerKeys=array_column($source['displays']??[],'playerKey','id');
@@ -83,6 +85,7 @@ final class SystemMigration
         $profiles=[];foreach([...($source['portableUsers'] ?? []),...($source['migrationUsers'] ?? []),...$users] as $user)if(is_string($user['id'] ?? null))$profiles[$user['id']]=array_intersect_key(array_replace($user,['displayName'=>$user['displayName'] ?? $user['name'] ?? $user['username'] ?? $user['email'] ?? 'Benutzer']),array_flip(['id','username','email','displayName','name','role','status','allLocations','locationIds']));
         $state['users']=array_values($profiles);$state['apiUsers']=array_values($source['apiUsers'] ?? []);
         foreach(self::SETTINGS as $key)$state[$key]??=in_array($key,['fonts','eventTemplates','navigationOrder','titleExclusions'],true)?[]:[];
+        $state['dashboardQuickActions']=DashboardQuickActions::snapshot($source['dashboardQuickActions']??null);
         foreach($state['channels'] as &$channel){$channel['items']=array_values(array_filter($channel['items'] ?? [],static fn(array $item):bool=>empty($item['advertisingInterstitial'])&&!str_starts_with((string)($item['slideId'] ?? ''),'advertising-event:')));foreach($channel['items'] as &$item)unset($item['slide']);unset($item);if(!empty($channel['playlists'])){$channel['playlists'][0]['items']=$channel['items'];$channel['playlists'][0]['orientation']=$channel['orientation'] ?? ($channel['playlists'][0]['orientation'] ?? 'auto');}}unset($channel);
         // Move Kiosky-managed files and every referenced native file, not unrelated website attachments.
         $references=[];$collect=static function(mixed $value)use(&$collect,&$references):void{if(is_array($value)){foreach($value as $entry)$collect($entry);}elseif(is_string($value))$references[$value]=true;};$collect(array_diff_key($state,array_flip(['mediaAssets','mediaFolders','fonts'])));

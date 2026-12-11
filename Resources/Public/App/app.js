@@ -1347,7 +1347,7 @@ fetch(apiUrl('/api/health'), { headers: { Accept: 'application/json' } })
   .then(result => { if (result && result.buildNumber) document.querySelector('#build-number').textContent = result.buildNumber; })
   .catch(() => { /* static preview keeps the embedded build number */ });
 
-function setView(view) {
+function setView(view,{load=true}={}) {
   const hiddenSettingsRecovery=view==='settings'&&state.currentUser?.role==='admin'&&state.currentUser?.canManageSettings!==false&&window.location.hash.slice(1)==='settings';
   if (!navigationViewAvailable(view)&&!hiddenSettingsRecovery) view = firstAvailableNavigationView();
   state.view = view;
@@ -1363,6 +1363,7 @@ function setView(view) {
   if (compactNavigation.matches) closeCompactNavigation();
   history.replaceState(null, '', `#${view}`);
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  if(!load)return;
   if (view === 'integrations') {
     loadIntegrationSources();
     if(['crewbrain','easyjob'].some(licenseAllows))loadTitleExclusions();
@@ -1447,6 +1448,130 @@ function renderDisplayStatus(displays) {
   label.parentElement.dataset.status = online > 0 ? 'active' : 'inactive';
 }
 
+// Action keys are an allowlist shared with the server; stored text never becomes code.
+const dashboardActionCatalog=[
+ ['slide.create','Slide erstellen','channels','content','▧','Inhalt und Gestaltung wählen'],
+ ['slide.blank','Leeren Slide erstellen','channels','content','＋','Ohne Vorlage beginnen'],
+ ['slide.url','Website-Slide erstellen','channels','content','↗','Website oder externes Display einbinden'],
+ ['slide.bulk','Slides aus Medien importieren','channels','content','▧','Mehrere Medien als Slides anlegen'],
+ ['channel.create','Kanal erstellen','channels','staffContent','▤','Slides zusammenstellen'],
+ ['display.create','Display anlegen','displays','manageDisplays','＋','Neues Display einrichten'],
+ ['display.control','Displays steuern','displays','control','▣','Aktuelle Ausspielung verwalten'],
+ ['group.manage','Displaygruppen verwalten','displays','manageDisplays','▦','Displays gruppieren'],
+ ['matrix.create','Matrix-Display anlegen','displays','manageDisplays','▦','Mehrere Bildschirme verbinden'],
+ ['event.create','Veranstaltung anlegen','events','events','＋','Neuen Termin erfassen'],
+ ['event.templates','Veranstaltungsvorlagen öffnen','events','read','▤','Wiederverwendbare Veranstaltungen'],
+ ['preset.create','Preset anlegen','operations','warnings','⌑','Vordefinierte Ausspielung erstellen'],
+ ['preset.run','Bestimmtes Preset ausführen','operations','warnings','▶','Preset auswählen und ausdrücklich bestätigen'],
+ ['warning.prepare','Warnung vorbereiten','operations','warnings','!','Ziele, Inhalt und Laufzeit auswählen'],
+ ['warning.template','Warnvorlage anlegen','operations','warnings','!','Wiederverwendbaren Warninhalt gestalten'],
+ ['preset.timer','Preset zeitgesteuert auslösen','schedule','warnings','◷','Einen Preset-Termin anlegen'],
+ ['schedule.create','Zeitzuweisung planen','schedule','control','◷','Inhalt und Ziele in der Zeitplanung wählen'],
+ ['templates.manage','Slide-Vorlagen verwalten','channels','staffContent','▤','Vorlagen öffnen und bearbeiten'],
+ ['archive.open','Slide-Archiv öffnen','channels','content','▣','Archivierte Slides finden und wiederherstellen'],
+ ['customer.manage','Kundenlink erstellen','channels','customer','↗','Inhalte zur Freigabe einreichen lassen'],
+ ...[['events','Veranstaltungen'],['channels','Slides & Kanäle'],['displays','Displays'],['schedule','Zeitplanung'],['operations','Presets & Warnungen'],['advertising','Werbung'],['menus','Speisekarten'],['media','Mediathek'],['integrations','Schnittstellen'],['settings','Einstellungen'],['users','Benutzerverwaltung'],['updates','Updates'],['features','Funktionsübersicht']].map(([view,label])=>['view.'+view,label,view,'read','↗',label+' öffnen'])
+].map(([id,label,view,permission,icon,description])=>({id,label,view,permission,icon,description}));
+function quickActionAdmin(){return state.currentUser?.role==='admin'&&state.currentUser?.canManageSettings!==false;}
+function quickActionAllowed(action){
+ const user=state.currentUser;if(!user||!action||!navigationViewAvailable(action.view))return false;
+ if(['preset.create','preset.timer','warning.prepare','warning.template','customer.manage'].includes(action.id)&&!licenseAllows('displays'))return false;
+ if(action.id==='preset.timer'&&!licenseAllows('operations'))return false;
+ const dependencies=action.id==='customer.manage'?['channels','events','displays','schedule','media']:action.id==='slide.bulk'?['media']:action.id==='schedule.create'?['schedule','channels','displays']:[];if(!dependencies.every(module=>licenseAllows(module)&&moduleEnabled(module)))return false;
+ const staff=['admin','editor'].includes(user.role);
+ return ({read:true,content:user.role!=='viewer'&&user.canEditContent!==false,staffContent:staff&&user.canEditContent!==false,events:user.role!=='viewer'&&user.canEditEvents!==false,manageDisplays:displayCanManage(),control:displayCanControl(),warnings:staff&&user.canTriggerWarnings!==false,customer:customerCanManage()})[action.permission]===true;
+}
+let quickActionRenderSignature=null;
+function renderQuickActions(){
+ const root=document.querySelector('#dashboard-quick-actions');if(!root)return;
+ document.querySelector('#quick-actions-configure').hidden=!quickActionAdmin();
+ const items=state.dashboardQuickActions?.items;if(!Array.isArray(items))return;
+ const signature=JSON.stringify(items.filter(item=>quickActionAllowed(dashboardActionCatalog.find(a=>a.id===item.action))));if(signature===quickActionRenderSignature)return;quickActionRenderSignature=signature;
+ root.innerHTML=items.map(item=>{const action=dashboardActionCatalog.find(a=>a.id===item.action);if(!quickActionAllowed(action))return '';return `<button type="button" data-quick-action="${escapeHtml(item.id)}"><span class="quick-icon ${action.permission==='warnings'?'red':'blue'}">${escapeHtml(action.icon)}</span><span><strong>${escapeHtml(item.label)}</strong>${item.description?`<small>${escapeHtml(item.description)}</small>`:''}</span><span aria-hidden="true">›</span></button>`;}).join('')||'<p class="property-note">Keine Schnellaktionen für deine verfügbaren Module und Rechte eingerichtet.</p>';
+}
+let quickActionDraft=[],quickActionDefaults=[],quickActionEditorSequence=0,quickActionPresetRequest=null,quickActionRevision='',quickActionSaving=false,quickActionDragging='',quickActionExecuting=false,quickActionPresets=null;
+function quickActionOptions(selected){return dashboardActionCatalog.map(action=>`<option value="${escapeHtml(action.id)}" ${action.id===selected?'selected':''}>${escapeHtml(action.label)}${quickActionAllowed(action)?'':' · derzeit nicht verfügbar'}</option>`).join('');}
+function quickActionPresetOptions(selected){return `<option value="">Preset auswählen</option>${(quickActionPresets||[]).map(p=>`<option value="${escapeHtml(p.id)}" ${selected===p.id?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}${selected&&!(quickActionPresets||[]).some(p=>p.id===selected)?`<option value="${escapeHtml(selected)}" selected>Derzeit nicht verfügbar · ${escapeHtml(selected)}</option>`:''}`;}
+function renderQuickActionEditor(focusId){
+ const root=document.querySelector('#quick-actions-editor');root.innerHTML=quickActionDraft.map((item,index)=>`<article class="quick-action-row" data-quick-row="${escapeHtml(item.id)}"><header><strong>Aktion ${index+1}</strong><div><button type="button" class="icon-button" draggable="true" data-quick-drag="${escapeHtml(item.id)}" aria-label="Aktion ${index+1} ziehen" title="Zum Sortieren ziehen">⠿</button><button type="button" class="icon-button" data-quick-move="-1" ${index===0?'disabled':''} aria-label="Aktion ${index+1} nach oben">↑</button><button type="button" class="icon-button" data-quick-move="1" ${index===quickActionDraft.length-1?'disabled':''} aria-label="Aktion ${index+1} nach unten">↓</button><button type="button" class="icon-button danger-action" data-quick-remove aria-label="Aktion ${index+1} entfernen">×</button></div></header><div class="quick-action-row-fields"><label class="form-field"><span>Aktion</span><select data-quick-field="action">${quickActionOptions(item.action)}</select></label><label class="form-field"><span>Beschriftung</span><input data-quick-field="label" value="${escapeHtml(item.label)}" required maxlength="80"></label><label class="form-field quick-action-description"><span>Beschreibung (optional)</span><input data-quick-field="description" value="${escapeHtml(item.description||'')}" maxlength="140"></label>${item.action==='preset.run'?`<label class="form-field quick-action-description"><span>Preset</span><select data-quick-field="presetId" required>${quickActionPresetOptions(item.presetId)}</select></label>`:''}</div></article>`).join('')||'<p class="property-note">Keine Aktionen. Du kannst neue hinzufügen oder die Standardauswahl einsetzen.</p>';
+ document.querySelector('#quick-actions-add').disabled=quickActionDraft.length>=24;
+ if(focusId)root.querySelector(`[data-quick-row="${CSS.escape(focusId)}"] [data-quick-field="action"]`)?.focus();
+}
+async function loadQuickActionPresets(){
+ if(quickActionPresets!==null||!licenseAllows('operations'))return;
+ if(quickActionPresetRequest)return quickActionPresetRequest;
+ const sequence=quickActionEditorSequence;
+ const request=(async()=>{const result=await apiRequest('/api/presets');if(sequence!==quickActionEditorSequence)return;quickActionPresets=(result.data||[]).filter(p=>p.status==='active');if(document.querySelector('#quick-actions-dialog').open)for(const select of document.querySelectorAll('[data-quick-field="presetId"]')){const item=quickActionDraft.find(i=>i.id===select.closest('[data-quick-row]').dataset.quickRow);select.innerHTML=quickActionPresetOptions(item?.presetId);}})();
+ quickActionPresetRequest=request;try{await request;}finally{if(quickActionPresetRequest===request)quickActionPresetRequest=null;}
+}
+
+async function openQuickActions(){
+ if(!quickActionAdmin())return;const button=document.querySelector('#quick-actions-configure');button.disabled=true;
+ try{const result=await apiRequest('/api/settings/dashboard-quick-actions');if(!quickActionAdmin())return;quickActionDraft=structuredClone(result.quickActions.items);quickActionDefaults=structuredClone(result.defaults);quickActionEditorSequence++;quickActionPresetRequest=null;quickActionRevision=result.quickActions.revision;quickActionPresets=null;document.querySelector('#quick-actions-message').textContent='';renderQuickActionEditor();document.querySelector('#quick-actions-dialog').showModal();if(quickActionDraft.some(item=>item.action==='preset.run'))void loadQuickActionPresets().catch(error=>{document.querySelector('#quick-actions-message').textContent=error.message;});}
+ catch(error){showToast(error.message);}finally{button.disabled=false;}
+}
+function moveQuickAction(id,offset){const index=quickActionDraft.findIndex(item=>item.id===id),next=index+offset;if(index<0||next<0||next>=quickActionDraft.length)return;const [item]=quickActionDraft.splice(index,1);quickActionDraft.splice(next,0,item);renderQuickActionEditor(id);}
+document.querySelector('#quick-actions-configure').addEventListener('click',openQuickActions);
+document.querySelector('#quick-actions-editor').addEventListener('input',event=>{
+ const field=event.target.dataset.quickField,row=event.target.closest('[data-quick-row]');if(!row||!['label','description','presetId'].includes(field))return;const item=quickActionDraft.find(item=>item.id===row.dataset.quickRow);if(item)item[field]=event.target.value;
+});
+document.querySelector('#quick-actions-editor').addEventListener('change',event=>{
+ const field=event.target.dataset.quickField,row=event.target.closest('[data-quick-row]');if(!row||field!=='action')return;const item=quickActionDraft.find(item=>item.id===row.dataset.quickRow),old=dashboardActionCatalog.find(a=>a.id===item.action),next=dashboardActionCatalog.find(a=>a.id===event.target.value);if(!next)return;
+ if(item.label===old?.label)item.label=next.label;if(item.description===old?.description)item.description=next.description;item.action=next.id;delete item.presetId;renderQuickActionEditor(item.id);if(item.action==='preset.run')void loadQuickActionPresets().catch(error=>{document.querySelector('#quick-actions-message').textContent=error.message;});
+});
+document.querySelector('#quick-actions-editor').addEventListener('click',event=>{
+ const row=event.target.closest('[data-quick-row]');if(!row||quickActionSaving)return;
+ const button=event.target.closest('button');if(button?.hasAttribute('data-quick-remove')){quickActionDraft=quickActionDraft.filter(item=>item.id!==row.dataset.quickRow);renderQuickActionEditor();}else if(button?.dataset.quickMove)moveQuickAction(row.dataset.quickRow,Number(button.dataset.quickMove));
+});
+document.querySelector('#quick-actions-editor').addEventListener('dragstart',event=>{const handle=event.target.closest('[data-quick-drag]');if(!handle||quickActionSaving)return;quickActionDragging=handle.dataset.quickDrag;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('application/x-kiosky-quick-action',quickActionDragging);});
+document.querySelector('#quick-actions-editor').addEventListener('dragover',event=>{if(quickActionDragging&&event.target.closest('[data-quick-row]'))event.preventDefault();});
+document.querySelector('#quick-actions-editor').addEventListener('drop',event=>{const row=event.target.closest('[data-quick-row]');if(!row||!quickActionDragging||quickActionSaving)return;event.preventDefault();const from=quickActionDraft.findIndex(i=>i.id===quickActionDragging),to=quickActionDraft.findIndex(i=>i.id===row.dataset.quickRow);if(from>=0&&to>=0)moveQuickAction(quickActionDragging,to-from);quickActionDragging='';});
+document.querySelector('#quick-actions-editor').addEventListener('dragend',()=>{quickActionDragging='';});
+document.querySelector('#quick-actions-add').addEventListener('click',()=>{if(quickActionDraft.length>=24)return;const a=dashboardActionCatalog.find(quickActionAllowed)||dashboardActionCatalog[0],id=crypto.randomUUID();quickActionDraft.push({id,action:a.id,label:a.label,description:a.description});renderQuickActionEditor(id);});
+document.querySelector('#quick-actions-defaults').addEventListener('click',()=>{quickActionDraft=structuredClone(quickActionDefaults);renderQuickActionEditor();});
+document.querySelector('#quick-actions-dialog').addEventListener('close',()=>{quickActionEditorSequence++;quickActionDragging='';});
+document.querySelector('#quick-actions-dialog').addEventListener('cancel',event=>{if(quickActionSaving)event.preventDefault();});
+document.querySelector('#quick-actions-form').addEventListener('submit',async event=>{
+ event.preventDefault();if(quickActionSaving||!quickActionAdmin())return;quickActionSaving=true;const form=event.currentTarget,fields=document.querySelector('#quick-actions-fields'),buttons=form.querySelectorAll('.dialog-actions button,.dialog-close');fields.disabled=true;buttons.forEach(b=>b.disabled=true);document.querySelector('#quick-actions-message').textContent='Wird gespeichert …';
+ try{const result=await apiRequest('/api/settings/dashboard-quick-actions',{method:'PUT',body:JSON.stringify({items:quickActionDraft,expectedRevision:quickActionRevision})});state.dashboardQuickActions=result.quickActions;renderQuickActions();document.querySelector('#quick-actions-dialog').close();showToast('Schnellaktionen für alle Benutzer gespeichert.');}
+ catch(error){document.querySelector('#quick-actions-message').textContent=error.message+(error.status===409?' Deine Eingaben bleiben hier erhalten. Schließen und erneut öffnen lädt den aktuellen Stand.':'');}
+ finally{quickActionSaving=false;fields.disabled=false;buttons.forEach(b=>b.disabled=false);}
+});
+async function executeQuickAction(item,button){
+ const action=dashboardActionCatalog.find(a=>a.id===item.action);if(!quickActionAllowed(action)||quickActionExecuting)return;quickActionExecuting=true;button.disabled=true;
+ try{
+  if(action.id==='preset.run'){
+   const result=await apiRequest('/api/presets'),preset=(result.data||[]).find(p=>p.id===item.presetId&&p.status==='active');if(!preset)throw Error('Das hinterlegte Preset ist nicht mehr verfügbar.');if(!quickActionAllowed(action)||!confirm(`Preset „${preset.name}“ jetzt ausführen?`))return;
+   const executed=await apiRequest(`/api/presets/${encodeURIComponent(preset.id)}/execute`,{method:'POST',body:'{}'});for(const update of executed.result?.channelUpdates||[]){const c=state.channels.find(c=>c.id===update.id);if(c&&Array.isArray(update.items))c.items=update.items;}await refreshOperationsStatus(true);showToast(`Preset „${preset.name}“ wurde ausgeführt.`);return;
+  }
+  if(action.id.startsWith('view.')){setView(action.view);return;}
+  setView(action.view,{load:false});
+  const loader={channels:loadContent,displays:loadDisplays,events:loadEvents,operations:loadOperations,schedule:loadScheduling}[action.view];if(loader)await loader();if(state.view!==action.view||!quickActionAllowed(action))return;
+  switch(action.id){
+   case 'slide.create':openTemplateChooser();break;
+   case 'slide.blank':openSlideEditor();break;
+   case 'slide.url':openUrlSlideDialog();break;
+   case 'slide.bulk':document.querySelector('[data-action="bulk-media-slides"]').click();break;
+   case 'channel.create':openChannelEditor();break;
+   case 'display.create':openDisplayDialog();break;
+   case 'display.control':document.querySelector('#display-search')?.focus();break;
+   case 'group.manage':document.querySelector('[data-action="manage-groups"]').click();break;
+   case 'matrix.create':openMatrixDialog();break;
+   case 'event.create':await openEventEditor();break;
+   case 'event.templates':await openEventTemplates();break;
+   case 'preset.create':openPresetDialog();break;
+   case 'warning.prepare':document.querySelector('.emergency-panel').scrollIntoView({block:'start'});document.querySelector('#emergency-title').focus();break;
+   case 'warning.template':openWarningTemplateDialog();break;
+   case 'preset.timer':await openPresetTriggerDialog();break;
+   case 'schedule.create':document.querySelector('#schedule-content-search').focus();showToast('Inhalt auswählen und einem Display oder einer Gruppe im Zeitplan zuweisen.');break;
+   case 'templates.manage':renderTemplates();document.querySelector('#template-dialog').showModal();break;
+   case 'archive.open':document.querySelector('#open-slide-archive').click();break;
+   case 'customer.manage':document.querySelector('#customer-content-create').click();break;
+  }
+ }catch(error){showToast(error.message);}finally{quickActionExecuting=false;button.disabled=false;}
+}
+document.querySelector('#dashboard-quick-actions').addEventListener('click',event=>{const button=event.target.closest('[data-quick-action]'),item=button&&state.dashboardQuickActions?.items.find(i=>i.id===button.dataset.quickAction);if(item)void executeQuickAction(item,button);});
+
 let dashboardRequests=0;
 function dashboardTime(value,timezone){const time=Date.parse(value||'');return Number.isFinite(time)?new Intl.DateTimeFormat('de-DE',{timeZone:timezone,hour:'2-digit',minute:'2-digit'}).format(time):'–';}
 function dashboardDate(value){const time=Date.parse((value||'')+'T12:00:00Z');return Number.isFinite(time)?new Intl.DateTimeFormat('de-DE',{timeZone:'UTC',weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'}).format(time):'Termin offen';}
@@ -1457,6 +1582,7 @@ function dashboardEventCard(event,label,summary){
 }
 function renderDashboard(summary){
   const {events,displays,channels,changes}=summary;
+  if(summary.quickActions)state.dashboardQuickActions=summary.quickActions;renderQuickActions();
   state.dashboardTimezone=summary.timezone;state.dashboardClockOffset=Date.parse(summary.serverTime)-Date.now();updateDashboardHeading();
   const status=document.querySelector('#sidebar-display-status');status.textContent=`${displays.online} von ${displays.total} Displays online`;status.parentElement.dataset.status=displays.online?'active':'inactive';
   document.querySelector('#dashboard-event-count').textContent=events.total;
@@ -2739,6 +2865,7 @@ async function licensedRead(path,empty={data:[]}){const match=path.match(/^\/api
 
 function navigationViewAvailable(view){
   if(!pageMeta[view])return false;
+  if(view==='features')return true;
   if(view!=='settings'&&view!=='users'&&!licenseAllows(licenseModuleForFeature(view)))return false;
   if(view==='menus'&&state.currentUser?.role!=='admin'&&state.menuAccess===false)return false;
   if(!['integrations','users'].includes(view)&&!moduleEnabled(view))return false;
@@ -2847,6 +2974,7 @@ async function loadFeatureSettings({background=false}={}){
       if(state.activeSource&&!licenseAllows(state.activeSource))renderSource();
       if(Array.isArray(state.licensedModules))renderLicenseGrants(state.licensedModules);
       applyNavigationConfig(result.data||{},result.navigationOrder||[]);
+      if(result.quickActions)state.dashboardQuickActions=result.quickActions;renderQuickActions();
       const blockedSetting=[...document.querySelectorAll('[data-settings-detail]')].find(detail=>(!detail.hidden||detail.dataset.licensePreviousHidden==='false')&&licensedSettingsModules[detail.dataset.settingsDetail]&&!licenseAllows(licensedSettingsModules[detail.dataset.settingsDetail]));
       if(blockedSetting)showSettingsLevel();
       if(state.view==='settings'){renderModuleSwitching();renderEditorElementSettings();}

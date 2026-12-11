@@ -95,7 +95,7 @@ final class Api
                 $catalog=$method==='GET'&&preg_match('#^/api/(?:(?:displays|locations|display-groups|groups|matrix-displays)(?:/[^/]+)?|displays/[^/]+/output)$#',$path)===1;
                 // These settings never consume or migrate media. Advertising and
                 // fonts retain their existing native media/storage behavior.
-                $settings=preg_match('#^/api/settings/(?:features|events|public-calendar|menus|menu-share|player-health|player-rollout)$#D',$path)===1;
+                $settings=preg_match('#^/api/settings/(?:features|dashboard-quick-actions|events|public-calendar|menus|menu-share|player-health|player-rollout)$#D',$path)===1;
                 $session=preg_match('#^/api/auth/(?:me|setup-status|logout|password)$#D',$path)===1;
                 $presetControl=preg_match('#^/api/(?:presets(?:/[^/]+(?:/execute)?)?|v1/presets/[^/]+/execute)$#D',$path)===1||($method==='GET'&&$path==='/api/warning-templates');
                 $mediaScope=$this->store->lightweight($runtime||$catalog||$settings||$session||$presetControl||$path==='/api/v1/dwd/trigger-highest'||$path==='/api/dashboard/summary');
@@ -113,9 +113,9 @@ final class Api
             }
             // Status/command requests do not select event content. The state GET,
             // editor and scheduler still apply lifecycle changes when needed.
-            $statusOnly=in_array($path,['/api/operations/live','/api/dashboard/summary'],true)||preg_match('#^/api/player/[^/]+/(heartbeat|commands|proof|capture)$#D',$path)===1;
+            $statusOnly=in_array($path,['/api/operations/live','/api/dashboard/summary','/api/settings/dashboard-quick-actions'],true)||preg_match('#^/api/player/[^/]+/(heartbeat|commands|proof|capture)$#D',$path)===1;
             $lifecycleChanged=!$statusOnly&&!str_starts_with($path,'/api/content-transfer/migration/')&&!preg_match('#^/api/displays/[^/]+/simulate$#',$path)&&EventLifecycle::synchronize($state);
-            if(!in_array($path,['/api/operations/live','/api/dashboard/summary'],true))foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
+            if(!in_array($path,['/api/operations/live','/api/dashboard/summary','/api/settings/dashboard-quick-actions'],true))foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
             $historyBefore=$state;
             if(!$statusOnly&&$path!=='/api/operations/live'&&!empty($state['parkpayState']['links'])&&$this->license()->allows($state,'parkpay')&&$this->license()->allows($state,'integrations'))foreach($state['events'] as &$parkEvent)$parkEvent=array_replace($parkEvent,ParkPay::publicLinks($state['parkpayState'],$parkEvent['id']));unset($parkEvent);
             $parkpayInput=null;if(in_array($method,['POST','PUT'],true)&&preg_match('#^/api/events(?:/[^/]+)?$#',$path)&&array_key_exists('parkpay',$body)){
@@ -141,7 +141,7 @@ final class Api
                 }
             }
             if ($result[2] && preg_match('#^/api/(events|slides|templates|trash|integrations/(easyjob|crewbrain)/import)(?:/|$)#',$path) && !empty($state['advertisingSettings']['enabled'])) $this->synchronizeAdvertising($state);
-            if(!in_array($path,['/api/operations/live','/api/dashboard/summary'],true))foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
+            if(!in_array($path,['/api/operations/live','/api/dashboard/summary','/api/settings/dashboard-quick-actions'],true))foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
             if($result[2]&&$method!=='GET'&&!str_starts_with($path,'/api/player/')&&!str_starts_with($path,'/api/content-transfer/'))ContentHistory::capture($state,$historyBefore,(string)($this->identity['name']??$this->identity['id']));
             if ($result[2] || $lifecycleChanged) {
                 $state['updatedAt'] = $this->now();
@@ -1294,7 +1294,16 @@ final class Api
                 if (($template['document']['menuTemplate'] ?? false)!==true) throw new RuntimeException('Die Speisekarten-Vorlage ist nicht verfügbar.',422);
             }
             $state['menuSettings'] = $settings; $this->audit($state,'menu.settings.updated','menu_settings'); return $this->ok(['settings'=>$state['menuSettings'],'enabled'=>($state['featureSettings']['menus'] ?? true) !== false],true); }
-        if ($path === '/api/settings/features' && $method === 'GET') return $this->ok(['data' => $this->license()->features($state),'licensedModules'=>$this->license()->grants($state), 'navigationOrder' => $this->normalizeNavigationOrder($state['navigationOrder'] ?? []),'menuAccess'=>($this->identity['role'] ?? '') === 'admin' || !empty($state['menuAccess'][$this->identity['id']]['enabled'])]);
+        if($path==='/api/settings/dashboard-quick-actions'&&in_array($method,['GET','PUT'],true)){
+            if(($this->identity['role']??'')!=='admin'||!$this->user()['canManageSettings'])throw new RuntimeException('Administratorrechte erforderlich.',403);
+            require_once __DIR__.'/DashboardQuickActions.php';
+            if($method==='GET')return $this->ok(['quickActions'=>DashboardQuickActions::snapshot($state['dashboardQuickActions']??null),'defaults'=>DashboardQuickActions::DEFAULTS]);
+            $state['dashboardQuickActions']=DashboardQuickActions::save($state['dashboardQuickActions']??null,$body,$this->uuid());
+            $this->audit($state,'dashboard.quick_actions.updated','dashboard_quick_actions');
+            return $this->ok(['quickActions'=>$state['dashboardQuickActions'],'defaults'=>DashboardQuickActions::DEFAULTS],true);
+        }
+        if($path==='/api/settings/features'&&$method==='GET'){require_once __DIR__.'/DashboardQuickActions.php';}
+        if ($path === '/api/settings/features' && $method === 'GET') return $this->ok(['quickActions'=>DashboardQuickActions::snapshot($state['dashboardQuickActions']??null),'data' => $this->license()->features($state),'licensedModules'=>$this->license()->grants($state), 'navigationOrder' => $this->normalizeNavigationOrder($state['navigationOrder'] ?? []),'menuAccess'=>($this->identity['role'] ?? '') === 'admin' || !empty($state['menuAccess'][$this->identity['id']]['enabled'])]);
         if ($path === '/api/settings/features' && $method === 'PUT') {
             $allowed = ['dashboard', 'events', 'displays', 'channels', 'menus', 'advertising', 'media', 'schedule', 'operations', 'integrations', 'updates', 'settings', 'users', 'content', 'presets_warnings'];
             $allowed=array_merge($allowed,array_map(static fn(string $type):string=>'editor_'.$type,['text','ticker','weather','qr-code','countdown','image','video','web','event','event-table','event-stamp','event-field','wayfinding','alert-icon','seasonal-overlay']));
@@ -3143,6 +3152,7 @@ final class Api
             'mustChangePassword' => false,
             'qualityPermissions'=>$this->identity['qualityPermissions']??['history:slide'=>in_array($this->identity['role'],['admin','editor','designer'],true),'history:channel'=>in_array($this->identity['role'],['admin','editor'],true),'history:event'=>in_array($this->identity['role'],['admin','editor','designer'],true),'history:schedule'=>in_array($this->identity['role'],['admin','editor'],true),'simulation'=>in_array($this->identity['role'],['admin','editor'],true),'report'=>in_array($this->identity['role'],['admin','editor'],true),'check'=>in_array($this->identity['role'],['admin','editor','designer'],true)],
             'canManageCustomerContent'=>$this->canManageCustomerContent(),'canControlDisplays'=>$this->canControlPlayers(),'canManageDisplays'=>$this->canReadPlayerKeys(),
+            'canEditContent'=>$this->identity['canEditContent']??in_array($this->identity['role'],['admin','editor','designer'],true),'canEditEvents'=>$this->identity['canEditEvents']??in_array($this->identity['role'],['admin','editor','designer'],true),
             'canTriggerWarnings'=>$this->identity['canTriggerWarnings']??in_array($this->identity['role'],['admin','editor'],true),
             'canManageSettings' => ($this->identity['canManageSettings'] ?? ($this->identity['role'] === 'admin')) === true,
         ];

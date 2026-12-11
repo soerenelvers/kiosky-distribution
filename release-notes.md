@@ -1,7 +1,5 @@
-## [3.64.5]
+## [3.64.6]
 
-- Windows-Player-Update toleriert kurzzeitig gesperrte EXE-Dateien nach dem Schließen des Players durch begrenzte Wiederholungen. Teilweise ersetzte Dateien und dauerhafte Fehler werden nicht erneut verändert; Integritätsprüfung, Versionsschutz und Rückfall bleiben erhalten. Nativer Regressionstest hält die Datei gezielt bis nach dem Beenden gesperrt.
-
-- Übersicht mit aktueller beziehungsweise nächster heutiger und danach folgender freigegebener Veranstaltung. Entwürfe erscheinen nicht in den Veranstaltungskarten. Die Standortzeitzone und Serverzeit bestimmen die Anzeige.
-- Eigene Liste der heutigen geplanten Content-Wechsel mit Beginn und Ende, Zielen, Inhalten sowie wiederkehrenden Zeitzuweisungen und Veranstaltungsabläufen. Vergangene und noch bevorstehende Wechsel bleiben unterscheidbar; die Liste ist kein Ausspielnachweis.
-- Ein schmaler, autorisierter Lesezugriff ersetzt vier vollständige Katalogabfragen der Übersicht. Keine Slide-Dokumente, Mediathek-Auflistung, Benutzerlisten oder Speicheränderungen beim Öffnen. DWD-Ziele werden ohne zusätzliche Standort-/Konfigurationsabfragen übernommen; passive Aktualisierung nur bei sichtbarer Übersicht. Gemeinsame, mobil bedienbare Oberfläche für Standalone, WordPress und TYPO3.
+- Schnellaktionen auf der Übersicht zentral über ein Zahnrad bearbeiten: hinzufügen, umbenennen, Beschreibung und Aktion ändern, entfernen und per Ziehen oder Pfeiltasten sortieren. Speicherung für alle Geräte und Benutzer; Bearbeitung ausschließlich mit tatsächlichen Administrator-Einstellungsrechten.
+- Auswahl aus 33 bekannten Aktionen für Slides, Medienimport, Kanäle, Displays, Gruppen, Matrizen, Veranstaltungen, Vorlagen, Zeitplanung, Presets, Warnungen und Modulansichten. Ein bestimmtes Preset bleibt ausdrücklich zu bestätigen; Warnungen werden über die vorhandene Ziel-/Laufzeitsteuerung vorbereitet.
+- Rollen- und Modulfilter, geschützte konkurrierende Änderungen, leere Auswahl und Abbrechen, responsive Bedienung und Erhalt beim Systemumzug. Die vorhandenen Übersichtsabfragen liefern die kleine Konfiguration mit; keine zusätzlichen periodischen oder Player-Abrufe.
