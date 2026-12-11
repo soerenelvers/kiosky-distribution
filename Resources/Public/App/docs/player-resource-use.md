@@ -1,5 +1,28 @@
 # Ressourcenverbrauch der Player-Abrufe
 
+## Übersicht ab 3.64.5
+
+Die Übersicht verwendet `GET /api/dashboard/summary` statt vier vollständiger
+Katalogabfragen für Veranstaltungen, Displays, Kanäle und Zeitpläne. Der
+autorisierte Leseweg liefert zwei Veranstaltungskarten, Zählwerte und höchstens
+200 geplante heutige Beginn-/Ende-Wechsel. Er lädt keine Slide-Dokumente und
+listet keine Medien oder CMS-Benutzer auf. Die heutigen Grenzen berücksichtigen
+Standortzeitzone, wiederkehrende Zeitpläne, Sommerzeit und Veranstaltungsabläufe.
+Diese Planungsliste ist kein Nachweis tatsächlich empfangener Player-Inhalte.
+
+Eine sichtbare Übersicht aktualisiert diese Zusammenfassung einmal pro Minute;
+in verborgenen Tabs und während offener Dialoge unterbleibt das passive Laden.
+Warnungsbuttons bleiben erhalten. Ihre Ziele und Aktivierung werden aus der
+Zusammenfassung übernommen, sodass beim Öffnen zwei weitere Standort- und
+DWD-Konfigurationsabfragen entfallen. Live-Verbindungsmonitor und Player-Abrufe
+bleiben unverändert. Berechtigungen und Modulfreigaben gelten weiterhin.
+
+`tests/dashboard-summary.test.ts` prüft Node/PHP-Parität, Wiederholungen und
+Sommerzeit sowie schmale SQL-Abfragen und Standortgrenzen.
+`tests/dashboard-browser.py` prüft die gemeinsame Oberfläche über drei
+Transportvarianten und Breiten von 320 bis 1440 Pixeln. Das ersetzt keine
+Lastmessung einer produktiven WordPress-Installation auf Plesk.
+
 ## Weiterer Schritt ab 3.64.4
 
 Die gemeinsame Player-Oberfläche überträgt den regulären Heartbeat zusammen mit

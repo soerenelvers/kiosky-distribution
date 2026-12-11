@@ -53,6 +53,7 @@ final class PermissionService
         if (!$this->isGranted(self::VIEW, $user)) return false;
         $path = '/' . ltrim((string)(parse_url($path, PHP_URL_PATH) ?: ''), '/');
         $read = in_array(strtoupper($method), ['GET', 'HEAD'], true);
+        if($path==='/api/dashboard/summary'&&$read){foreach(['/api/events','/api/displays','/api/channels','/api/schedules'] as $catalog)if(!$this->isApiGranted('GET',$catalog,$user))return false;return true;}
         $matches = static fn(string $prefix): bool => $path === $prefix || str_starts_with($path, $prefix . '/');
         if($matches('/api/event-automation'))return $this->isGranted(self::MANAGE_CONTENT,$user)&&$this->isGranted(self::CONTROL_DISPLAYS,$user)&&$this->isGranted(self::MANAGE_EVENTS,$user);
         if($matches('/api/customer-content'))return $this->isGranted(self::MANAGE_CONTENT,$user)&&$this->isGranted(self::CONTROL_DISPLAYS,$user)&&$this->isGranted(self::MANAGE_EVENTS,$user);

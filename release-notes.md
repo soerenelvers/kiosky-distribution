@@ -1,5 +1,7 @@
-## [3.64.4]
+## [3.64.5]
 
-- Reguläre Player-Statusmeldungen in den vorhandenen Inhaltsabruf integriert. Heartbeats werden ungefähr alle 15 Sekunden sowie beim nächsten Abruf nach Slide-/Kanalwechsel übertragen; Slidewechsel erzeugen keine zusätzlichen PHP-/API-Aufrufe mehr. Inhalte, Warnungen und Befehle behalten den Fünfsekundentakt. Ausdrückliche Befehlsbestätigungen bleiben unmittelbar; bisherige GET-State- und Heartbeat-Endpunkte bleiben kompatibel.
-- ParkPay-Projektionen von der Speicher-/Verlauf-Basis getrennt. Temporäre Buchungslinks verursachen keine Vollschreibvorgänge für reine Player-Telemetrie mehr; gespeicherte Inhalte und Verlauf werden nicht durch abgeleitete Links aufgebläht. Player-Inhalte enthalten die freigegebenen Links weiterhin.
-- Kombinierte Player-Abrufe behalten Geräteschlüsselprüfung, Größenlimits, Lizenzprüfung, gezielte Medien-/Schriftauflösung und Offline-Erkennung. Eingeschobene Statusfelder können weder Geräte registrieren noch Routing ändern oder Befehle bestätigen. Vorschau-/Schriftabrufe bleiben reine GET-Lesevorgänge.
+- Windows-Player-Update toleriert kurzzeitig gesperrte EXE-Dateien nach dem Schließen des Players durch begrenzte Wiederholungen. Teilweise ersetzte Dateien und dauerhafte Fehler werden nicht erneut verändert; Integritätsprüfung, Versionsschutz und Rückfall bleiben erhalten. Nativer Regressionstest hält die Datei gezielt bis nach dem Beenden gesperrt.
+
+- Übersicht mit aktueller beziehungsweise nächster heutiger und danach folgender freigegebener Veranstaltung. Entwürfe erscheinen nicht in den Veranstaltungskarten. Die Standortzeitzone und Serverzeit bestimmen die Anzeige.
+- Eigene Liste der heutigen geplanten Content-Wechsel mit Beginn und Ende, Zielen, Inhalten sowie wiederkehrenden Zeitzuweisungen und Veranstaltungsabläufen. Vergangene und noch bevorstehende Wechsel bleiben unterscheidbar; die Liste ist kein Ausspielnachweis.
+- Ein schmaler, autorisierter Lesezugriff ersetzt vier vollständige Katalogabfragen der Übersicht. Keine Slide-Dokumente, Mediathek-Auflistung, Benutzerlisten oder Speicheränderungen beim Öffnen. DWD-Ziele werden ohne zusätzliche Standort-/Konfigurationsabfragen übernommen; passive Aktualisierung nur bei sichtbarer Übersicht. Gemeinsame, mobil bedienbare Oberfläche für Standalone, WordPress und TYPO3.

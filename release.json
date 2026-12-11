@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "source_commit": "b7fb58ce4c3e19a1fc04800534810af9566af0b9",
+  "source_commit": "3a3b99405367dbfcf98d798ba057df1976453bc6",
   "product": "kiosky",
-  "version": "3.64.4",
-  "released_at": "2026-12-10T19:37:03.177Z",
+  "version": "3.64.5",
+  "released_at": "2026-12-11T09:44:28.823Z",
   "channel": "stable",
-  "release_notes": "## [3.64.4]\n\n- Reguläre Player-Statusmeldungen in den vorhandenen Inhaltsabruf integriert. Heartbeats werden ungefähr alle 15 Sekunden sowie beim nächsten Abruf nach Slide-/Kanalwechsel übertragen; Slidewechsel erzeugen keine zusätzlichen PHP-/API-Aufrufe mehr. Inhalte, Warnungen und Befehle behalten den Fünfsekundentakt. Ausdrückliche Befehlsbestätigungen bleiben unmittelbar; bisherige GET-State- und Heartbeat-Endpunkte bleiben kompatibel.\n- ParkPay-Projektionen von der Speicher-/Verlauf-Basis getrennt. Temporäre Buchungslinks verursachen keine Vollschreibvorgänge für reine Player-Telemetrie mehr; gespeicherte Inhalte und Verlauf werden nicht durch abgeleitete Links aufgebläht. Player-Inhalte enthalten die freigegebenen Links weiterhin.\n- Kombinierte Player-Abrufe behalten Geräteschlüsselprüfung, Größenlimits, Lizenzprüfung, gezielte Medien-/Schriftauflösung und Offline-Erkennung. Eingeschobene Statusfelder können weder Geräte registrieren noch Routing ändern oder Befehle bestätigen. Vorschau-/Schriftabrufe bleiben reine GET-Lesevorgänge.",
-  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.64.4",
+  "release_notes": "## [3.64.5]\n\n- Windows-Player-Update toleriert kurzzeitig gesperrte EXE-Dateien nach dem Schließen des Players durch begrenzte Wiederholungen. Teilweise ersetzte Dateien und dauerhafte Fehler werden nicht erneut verändert; Integritätsprüfung, Versionsschutz und Rückfall bleiben erhalten. Nativer Regressionstest hält die Datei gezielt bis nach dem Beenden gesperrt.\n\n- Übersicht mit aktueller beziehungsweise nächster heutiger und danach folgender freigegebener Veranstaltung. Entwürfe erscheinen nicht in den Veranstaltungskarten. Die Standortzeitzone und Serverzeit bestimmen die Anzeige.\n- Eigene Liste der heutigen geplanten Content-Wechsel mit Beginn und Ende, Zielen, Inhalten sowie wiederkehrenden Zeitzuweisungen und Veranstaltungsabläufen. Vergangene und noch bevorstehende Wechsel bleiben unterscheidbar; die Liste ist kein Ausspielnachweis.\n- Ein schmaler, autorisierter Lesezugriff ersetzt vier vollständige Katalogabfragen der Übersicht. Keine Slide-Dokumente, Mediathek-Auflistung, Benutzerlisten oder Speicheränderungen beim Öffnen. DWD-Ziele werden ohne zusätzliche Standort-/Konfigurationsabfragen übernommen; passive Aktualisierung nur bei sichtbarer Übersicht. Gemeinsame, mobil bedienbare Oberfläche für Standalone, WordPress und TYPO3.",
+  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.64.5",
   "minimum_requirements": {
     "node": "22.5",
     "php": "8.2",
@@ -14,34 +14,34 @@
     "typo3": "13.4"
   },
   "compatibility": {
-    "core_version": "3.64.4",
+    "core_version": "3.64.5",
     "api_version": "1",
-    "wordpress_plugin_version": "3.64.4",
-    "typo3_extension_version": "3.64.4"
+    "wordpress_plugin_version": "3.64.5",
+    "typo3_extension_version": "3.64.5"
   },
   "components": {
     "core": {
-      "version": "3.64.4",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.4.zip?ref=v3.64.4",
-      "sha256": "bf67c87c77a191579da0755244afa2cf490bcc09779329c98cedc3a0d7833ed4"
+      "version": "3.64.5",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.5.zip?ref=v3.64.5",
+      "sha256": "557a3bb0f7d46a3c5fae6c20e6e3a9d281b83cd0096b2d1079cfe7524b5024cd"
     },
     "standalone": {
-      "version": "3.64.4",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.4.zip?ref=v3.64.4",
-      "sha256": "bf67c87c77a191579da0755244afa2cf490bcc09779329c98cedc3a0d7833ed4"
+      "version": "3.64.5",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.5.zip?ref=v3.64.5",
+      "sha256": "557a3bb0f7d46a3c5fae6c20e6e3a9d281b83cd0096b2d1079cfe7524b5024cd"
     },
     "wordpress": {
-      "version": "3.64.4",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.64.4.zip?ref=v3.64.4",
-      "sha256": "577c2f4fe3426acc424afdb64128193d1b061addcb4a022c774c0ce6a0869071",
+      "version": "3.64.5",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.64.5.zip?ref=v3.64.5",
+      "sha256": "c98abd43b575379d484ba6286eec3558299ba03e7fdaf29b648d901bd6dc33f3",
       "requires_php": "8.1",
       "requires_wordpress": "6.6",
       "tested_up_to": "7.2"
     },
     "typo3": {
-      "version": "3.64.4",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.64.4.zip?ref=v3.64.4",
-      "sha256": "8eda1f55a59f003a0dc85a98d8a1578df643f8a0ebe352493dceb568be3eb25c",
+      "version": "3.64.5",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.64.5.zip?ref=v3.64.5",
+      "sha256": "5fd56feae16f38d8ee40d5e64eb991718672429450e963c2ea3369c154c21028",
       "package": "casesound/kiosky",
       "requires_php": "8.2",
       "supported_typo3": [

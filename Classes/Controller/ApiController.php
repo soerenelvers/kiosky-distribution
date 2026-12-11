@@ -73,7 +73,7 @@ final readonly class ApiController
             && !$this->permissions->isGranted(PermissionService::MANAGE_SETTINGS, $backendUser)) {
             return new JsonResponse(['error' => ['code' => 'FORBIDDEN', 'message' => 'Schnittstellen dürfen nur von TYPO3-Administratoren verwaltet werden.']], 403);
         }
-        $api = $this->apiFactory->create($identity);
+        $api = $this->apiFactory->create($identity,$apiPath==='/api/dashboard/summary'&&$request->getMethod()==='GET');
         $query = $request->getQueryParams();
         unset($query['path']);
         if ($apiPath === '/api/settings/menus' || $apiPath === '/api/menus' || str_starts_with($apiPath,'/api/menus/')) $query = [];

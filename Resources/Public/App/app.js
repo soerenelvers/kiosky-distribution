@@ -1431,8 +1431,8 @@ document.querySelector('#update-install')?.addEventListener('click',async event=
   }catch(error){showToast(error.message);event.currentTarget.disabled=false;}
 });
 
-function updateDashboardHeading(date=new Date()){
-  const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Berlin';
+function updateDashboardHeading(date=new Date(Date.now()+(state.dashboardClockOffset||0))){
+  const timezone=state.dashboardTimezone||Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Berlin';
   const hour=Number(new Intl.DateTimeFormat('de-DE',{timeZone:timezone,hour:'2-digit',hourCycle:'h23'}).formatToParts(date).find(part=>part.type==='hour')?.value);
   const salutation=hour<11?'Guten Morgen':hour<18?'Guten Tag':'Guten Abend';
   const firstName=state.currentUser?.displayName?.trim().split(/\s+/)[0]||'Willkommen';
@@ -1447,7 +1447,41 @@ function renderDisplayStatus(displays) {
   label.parentElement.dataset.status = online > 0 ? 'active' : 'inactive';
 }
 
-async function loadDashboard(){const isCurrent=beginCatalogLoad('dashboard');try{const [eventsResult,displaysResult,channelsResult,schedulesResult]=await Promise.all([licensedRead('/api/events'),licensedRead('/api/displays'),licensedRead('/api/channels'),licensedRead('/api/schedules')]);if(!isCurrent())return;void loadDwdOverview();const events=eventsResult.data||[],displays=displaysResult.data||[],channels=channelsResult.data||[],schedules=schedulesResult.data||[];renderDisplayStatus(displays);document.querySelector('#dashboard-event-count').textContent=events.length;const online=displays.filter(display=>display.online).length;document.querySelector('#dashboard-display-count').innerHTML=`${online} <small>/ ${displays.length}</small>`;document.querySelector('#dashboard-display-note').textContent=displays.length?`${online} Player aktuell online`:'Noch keine Displays angelegt';document.querySelector('#dashboard-channel-count').textContent=channels.filter(channel=>channel.status==='published').length;const future=schedules.filter(entry=>entry.status==='published'&&new Date(entry.startsAt)>new Date()).sort((a,b)=>new Date(a.startsAt)-new Date(b.startsAt)),next=future[0],soon=future.filter(entry=>new Date(entry.startsAt)-Date.now()<=2*3600000).length;document.querySelector('#dashboard-next-time').textContent=next?new Date(next.startsAt).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'–';document.querySelector('#dashboard-next-note').textContent=next?`${next.channelName} · ${next.targetType==='group'?'Display-Gruppe':next.targetType==='matrix'?'Matrix-Display':'Display'}`:'Noch kein Wechsel geplant';const landscapes=displays.filter(display=>display.orientation==='landscape'),portraits=displays.filter(display=>display.orientation==='portrait');document.querySelector('#dashboard-landscape-count').textContent=`${landscapes.length} Querformat`;document.querySelector('#dashboard-landscape-note').textContent=landscapes.length?`${landscapes.filter(display=>display.online).length} online`:'keine Displays';document.querySelector('#dashboard-portrait-count').textContent=`${portraits.length} Hochformat`;document.querySelector('#dashboard-portrait-note').textContent=portraits.length?`${portraits.filter(display=>display.online).length} online`:'keine Displays';document.querySelector('#dashboard-change-count').textContent=soon?`${soon} geplante Wechsel`:'Keine geplanten Wechsel';document.querySelector('#dashboard-event-list').innerHTML=events.slice(0,5).map(event=>`<div class="event-row"><time>${escapeHtml(eventTimeInput(event.eventStart)||'–')}</time><span class="event-line coral"></span><div><strong>${escapeHtml(event.title)}</strong><small>${escapeHtml(event.room||event.venue||'Ort offen')}${eventTimeInput(event.admissionStart)?` · Einlass ${escapeHtml(eventTimeInput(event.admissionStart))}`:''}</small></div><span class="tag ${eventStatusTones[event.status]||'muted'}">${escapeHtml(eventStatusLabels[event.status]||event.status)}</span></div>`).join('')||'<p class="property-note">Noch keine Veranstaltungen vorhanden.</p>';}catch(error){if(!isCurrent())return;showToast(error.message);}}
+let dashboardRequests=0;
+function dashboardTime(value,timezone){const time=Date.parse(value||'');return Number.isFinite(time)?new Intl.DateTimeFormat('de-DE',{timeZone:timezone,hour:'2-digit',minute:'2-digit'}).format(time):'–';}
+function dashboardDate(value){const time=Date.parse((value||'')+'T12:00:00Z');return Number.isFinite(time)?new Intl.DateTimeFormat('de-DE',{timeZone:'UTC',weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'}).format(time):'Termin offen';}
+function dashboardEventCard(event,label,summary){
+  if(!event)return `<article class="dashboard-event-card"><p class="eyebrow">${escapeHtml(label)}</p><p class="property-note">${label==='Aktuell / heute'?'Heute keine weitere Veranstaltung.':'Keine nächste Veranstaltung hinterlegt.'}</p></article>`;
+  const tomorrow=new Date(Date.parse(summary.today+'T12:00:00Z')+86400000).toISOString().slice(0,10),day=event.date===summary.today?'Heute':event.date===tomorrow?'Morgen':dashboardDate(event.date);
+  return `<article class="dashboard-event-card"><header><p class="eyebrow">${escapeHtml(label)}</p><span class="tag ${eventStatusTones[event.status]||'muted'}">${escapeHtml(eventStatusLabels[event.status]||event.status)}</span></header><strong>${escapeHtml(event.title)}</strong>${event.subtitle?`<p>${escapeHtml(event.subtitle)}</p>`:''}<div class="dashboard-event-time">${escapeHtml(day)} · ${dashboardTime(event.startsAt,summary.timezone)}</div><small>${escapeHtml(event.room||'Ort offen')}${event.admissionStart?` · Einlass ${dashboardTime(event.admissionStart,summary.timezone)}`:''}</small>${event.status==='postponed'&&event.rescheduledAt?`<small>Verlegt auf ${escapeHtml(new Intl.DateTimeFormat('de-DE',{timeZone:summary.timezone,dateStyle:'medium',timeStyle:'short'}).format(new Date(event.rescheduledAt)))}</small>`:''}</article>`;
+}
+function renderDashboard(summary){
+  const {events,displays,channels,changes}=summary;
+  state.dashboardTimezone=summary.timezone;state.dashboardClockOffset=Date.parse(summary.serverTime)-Date.now();updateDashboardHeading();
+  const status=document.querySelector('#sidebar-display-status');status.textContent=`${displays.online} von ${displays.total} Displays online`;status.parentElement.dataset.status=displays.online?'active':'inactive';
+  document.querySelector('#dashboard-event-count').textContent=events.total;
+  document.querySelector('#dashboard-display-count').innerHTML=`${displays.online} <small>/ ${displays.total}</small>`;
+  document.querySelector('#dashboard-display-note').textContent=displays.total?`${displays.online} Player aktuell online`:'Noch keine Displays angelegt';
+  document.querySelector('#dashboard-channel-count').textContent=channels.published;
+  document.querySelector('#dashboard-next-time').textContent=changes.next?dashboardTime(changes.next.at,summary.timezone):'–';
+  document.querySelector('#dashboard-next-note').textContent=changes.next?`${changes.next.kind==='end'?'Ende':'Beginn'} · ${changes.next.targetName}`:'Heute kein weiterer Wechsel geplant';
+  for(const [key,label] of [['landscape','Querformat'],['portrait','Hochformat']]){document.querySelector('#dashboard-'+key+'-count').textContent=`${displays[key].total} ${label}`;document.querySelector('#dashboard-'+key+'-note').textContent=displays[key].total?`${displays[key].online} online`:'keine Displays';}
+  document.querySelector('#dashboard-change-count').textContent=changes.total?`${changes.total} geplante Wechsel`:'Keine geplanten Wechsel';
+  document.querySelector('#dashboard-change-note').textContent=`Heute · ${changes.remaining} noch bevorstehend`;
+  document.querySelector('#dashboard-event-list').innerHTML=dashboardEventCard(events.current,'Aktuell / heute',summary)+dashboardEventCard(events.next,'Danach',summary);
+  document.querySelector('#dashboard-day-note').textContent=`${dashboardDate(summary.today)} · ${summary.timezone} · Stand ${dashboardTime(summary.serverTime,summary.timezone)}`;
+  const now=Date.parse(summary.serverTime);
+  document.querySelector('#dashboard-changes-list').innerHTML=changes.items.map(item=>`<li class="dashboard-change ${Date.parse(item.at)<=now?'is-past':''}"><time datetime="${escapeHtml(item.at)}">${dashboardTime(item.at,summary.timezone)}</time><div><strong>${item.kind==='end'?'Ende der Zeitzuweisung':escapeHtml(item.contentName)}</strong><small>${escapeHtml(item.targetName)} · ${item.kind==='end'?'Zurück zur regulären Ausspielung':item.contentType==='slide'?'Slide':'Kanal'}${item.ruleName?' · '+escapeHtml(item.ruleName):''}</small></div><span class="tag muted">${Date.parse(item.at)<=now?'Bereits erreicht':'Geplant'}</span></li>`).join('')||'<li class="property-note">Heute keine Inhaltswechsel geplant.</li>';
+  const limit=document.querySelector('#dashboard-changes-limit');limit.hidden=!changes.truncated;limit.textContent=changes.truncated?`Die ersten ${changes.items.length} von ${changes.total} Wechseln werden angezeigt. Alle Einträge findest du in der Zeitplanung.`:'';
+  applyLicenseVisibility();
+}
+async function loadDashboard(passive=false){
+  const isCurrent=beginCatalogLoad('dashboard');dashboardRequests++;
+  try{const summary=await apiRequest('/api/dashboard/summary');if(!isCurrent())return;if(!summary?.events||!summary?.displays||!Array.isArray(summary?.changes?.items)||!summary.timezone||!Number.isFinite(Date.parse(summary.serverTime)))throw new Error('Die Übersicht konnte nicht vollständig geladen werden.');renderDashboard(summary);if(!passive)void loadDwdOverview(false,summary.warningLocations);}
+  catch(error){if(isCurrent())showToast(error.message);}
+  finally{dashboardRequests--;}
+}
+document.addEventListener('click',event=>{if(event.target.closest('[data-dashboard-refresh]'))void loadDashboard();});
 
 function showToast(message) {
   if(!message)return;
@@ -2201,7 +2235,7 @@ async function applyCurrentUser(user) {
     document.querySelector('#account-dialog').showModal();
   }
 }
-setInterval(()=>updateDashboardHeading(),60_000);
+setInterval(()=>{updateDashboardHeading();if(state.currentUser&&state.currentUser.role!=='designer'&&state.view==='dashboard'&&!document.hidden&&!document.querySelector('dialog[open]')&&!dashboardRequests)void loadDashboard(true);},60_000);
 
 function setAuthView(view) {
   document.querySelector('#auth-status-view').hidden = view !== 'status';
@@ -7548,19 +7582,19 @@ const dwdAvailability=new Map();let dwdCatalogLoading=false,dwdCatalogLoadSequen
 function dwdAvailableButtons(warnings,locationId){
   return warnings.filter(warning=>Date.parse(warning.endsAt)>Date.now()+dwdPreviewClockOffset).map(warning=>`<button type="button" data-overview-dwd="${escapeHtml(warning.externalId)}" data-dwd-location="${escapeHtml(locationId)}"><strong>${escapeHtml(warning.title)}</strong><small>${escapeHtml(warning.areaName||'')} · Stufe ${Number(warning.severity)}</small><small>${dwdDate(warning.startsAt)} – ${dwdDate(warning.endsAt)}</small><span>Ziele und Laufzeit wählen →</span></button>`).join('');
 }
-async function loadDwdOverview(force=false){
+async function loadDwdOverview(force=false,knownLocations=null){
   const root=document.querySelector('#dwd-overview');if(!root)return;
   if(!state.currentUser||state.currentUser.canTriggerWarnings===false||!['admin','editor'].includes(state.currentUser.role)||!licenseAllows('operations')||!licenseAllows('displays')){root.hidden=true;return;}
   const sequence=++dwdOverviewSequence,select=document.querySelector('#dwd-overview-location'),status=document.querySelector('#dwd-overview-status'),refresh=document.querySelector('#dwd-overview-refresh');refresh.disabled=true;
   try{
-    const locations=(await licensedRead('/api/locations')).data||[];
+    const locations=knownLocations||(await licensedRead('/api/locations')).data||[];
     if(sequence!==dwdOverviewSequence)return;
     const choices=locations.filter(location=>location.warningAreaCode),previous=select.value;
     select.innerHTML=choices.length?choices.map(location=>`<option value="${escapeHtml(location.id)}">${escapeHtml(location.name)} · ${escapeHtml(location.warningAreaCode)}</option>`).join(''):'<option value="">Kein Warngebiet hinterlegt</option>';
     if(choices.some(location=>location.id===previous))select.value=previous;
     root.hidden=false;
     if(!select.value){status.textContent='Bitte im Standort eine DWD-WarnCellID hinterlegen.';document.querySelector('#dwd-overview-buttons').replaceChildren();return;}
-    const locationId=select.value,configuration=(await apiRequest('/api/dwd/config/'+encodeURIComponent(locationId))).configuration;
+    const locationId=select.value,configuration=knownLocations?{enabled:knownLocations.find(location=>location.id===locationId)?.dwdEnabled!==false}:(await apiRequest('/api/dwd/config/'+encodeURIComponent(locationId))).configuration;
     if(sequence!==dwdOverviewSequence||locationId!==select.value)return;
     if(configuration.enabled===false){status.textContent='DWD ist für diesen Standort deaktiviert.';document.querySelector('#dwd-overview-buttons').replaceChildren();return;}
     status.textContent='DWD-Warnungen werden geladen. Es wird noch nichts ausgespielt.';

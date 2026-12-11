@@ -98,7 +98,7 @@ final class Api
                 $settings=preg_match('#^/api/settings/(?:features|events|public-calendar|menus|menu-share|player-health|player-rollout)$#D',$path)===1;
                 $session=preg_match('#^/api/auth/(?:me|setup-status|logout|password)$#D',$path)===1;
                 $presetControl=preg_match('#^/api/(?:presets(?:/[^/]+(?:/execute)?)?|v1/presets/[^/]+/execute)$#D',$path)===1||($method==='GET'&&$path==='/api/warning-templates');
-                $mediaScope=$this->store->lightweight($runtime||$catalog||$settings||$session||$presetControl||$path==='/api/v1/dwd/trigger-highest');
+                $mediaScope=$this->store->lightweight($runtime||$catalog||$settings||$session||$presetControl||$path==='/api/v1/dwd/trigger-highest'||$path==='/api/dashboard/summary');
             }
             if($path==='/api/content-transfer/migration/import'&&$method==='POST'&&($this->identity['role'] ?? '')==='admin')$migrationLock=SystemMigration::lock();
             if(preg_match('#^/api/customer-(portal|content)(/|$)#',$path)){if(str_starts_with($path,'/api/customer-content')&&!$this->canManageCustomerContent())throw new RuntimeException('Für Kundenfreigaben fehlen Verwaltungsrechte.',403);if(!$this->customerVault)throw new RuntimeException('Privater Kundenupload-Speicher ist nicht eingerichtet.',503);$customerLock=$this->customerVault->lock();if(str_starts_with($path,'/api/customer-portal'))$this->customerVault->rate((string)($this->identity['ipAddress']??'unknown'));}
@@ -113,9 +113,9 @@ final class Api
             }
             // Status/command requests do not select event content. The state GET,
             // editor and scheduler still apply lifecycle changes when needed.
-            $statusOnly=$path==='/api/operations/live'||preg_match('#^/api/player/[^/]+/(heartbeat|commands|proof|capture)$#D',$path)===1;
+            $statusOnly=in_array($path,['/api/operations/live','/api/dashboard/summary'],true)||preg_match('#^/api/player/[^/]+/(heartbeat|commands|proof|capture)$#D',$path)===1;
             $lifecycleChanged=!$statusOnly&&!str_starts_with($path,'/api/content-transfer/migration/')&&!preg_match('#^/api/displays/[^/]+/simulate$#',$path)&&EventLifecycle::synchronize($state);
-            if($path!=='/api/operations/live')foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
+            if(!in_array($path,['/api/operations/live','/api/dashboard/summary'],true))foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
             $historyBefore=$state;
             if(!$statusOnly&&$path!=='/api/operations/live'&&!empty($state['parkpayState']['links'])&&$this->license()->allows($state,'parkpay')&&$this->license()->allows($state,'integrations'))foreach($state['events'] as &$parkEvent)$parkEvent=array_replace($parkEvent,ParkPay::publicLinks($state['parkpayState'],$parkEvent['id']));unset($parkEvent);
             $parkpayInput=null;if(in_array($method,['POST','PUT'],true)&&preg_match('#^/api/events(?:/[^/]+)?$#',$path)&&array_key_exists('parkpay',$body)){
@@ -141,7 +141,7 @@ final class Api
                 }
             }
             if ($result[2] && preg_match('#^/api/(events|slides|templates|trash|integrations/(easyjob|crewbrain)/import)(?:/|$)#',$path) && !empty($state['advertisingSettings']['enabled'])) $this->synchronizeAdvertising($state);
-            if($path!=='/api/operations/live')foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
+            if(!in_array($path,['/api/operations/live','/api/dashboard/summary'],true))foreach($state['events'] as &$parkEvent)unset($parkEvent['parkpayOffers'],$parkEvent['parkpayBookingUrl'],$parkEvent['parkpayDisplayUrl']);unset($parkEvent);
             if($result[2]&&$method!=='GET'&&!str_starts_with($path,'/api/player/')&&!str_starts_with($path,'/api/content-transfer/'))ContentHistory::capture($state,$historyBefore,(string)($this->identity['name']??$this->identity['id']));
             if ($result[2] || $lifecycleChanged) {
                 $state['updatedAt'] = $this->now();
@@ -387,6 +387,7 @@ final class Api
         }
 
         $this->assertRolePermission($method, $path);
+        if($path==='/api/dashboard/summary'&&$method==='GET'){require_once __DIR__.'/DashboardSummary.php';return $this->ok(DashboardSummary::build($state,(int)floor(QualityClock::micro()*1000),$this->license()->grants($state)));}
         if(str_starts_with($path,'/api/integrations/parkpay')){
             if(($this->identity['role']??'')!=='admin'||!$this->user()['canManageSettings'])throw new RuntimeException('Administratorrechte erforderlich.',403);
             $this->license()->assertPath($state,'/api/integrations/parkpay');if(!$this->parkPay)throw new RuntimeException('ParkPay-Dienst nicht eingerichtet.',503);
