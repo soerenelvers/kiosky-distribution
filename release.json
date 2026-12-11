@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "source_commit": "28840f1caae110ba394b55a5f90ab2e55e2ec260",
+  "source_commit": "22db0214b361eb87ebfa8d3684b966201b7050ea",
   "product": "kiosky",
-  "version": "3.64.6",
-  "released_at": "2026-12-11T11:02:51.518Z",
+  "version": "3.64.7",
+  "released_at": "2026-12-11T14:55:44.309Z",
   "channel": "stable",
-  "release_notes": "## [3.64.6]\n\n- Schnellaktionen auf der Übersicht zentral über ein Zahnrad bearbeiten: hinzufügen, umbenennen, Beschreibung und Aktion ändern, entfernen und per Ziehen oder Pfeiltasten sortieren. Speicherung für alle Geräte und Benutzer; Bearbeitung ausschließlich mit tatsächlichen Administrator-Einstellungsrechten.\n- Auswahl aus 33 bekannten Aktionen für Slides, Medienimport, Kanäle, Displays, Gruppen, Matrizen, Veranstaltungen, Vorlagen, Zeitplanung, Presets, Warnungen und Modulansichten. Ein bestimmtes Preset bleibt ausdrücklich zu bestätigen; Warnungen werden über die vorhandene Ziel-/Laufzeitsteuerung vorbereitet.\n- Rollen- und Modulfilter, geschützte konkurrierende Änderungen, leere Auswahl und Abbrechen, responsive Bedienung und Erhalt beim Systemumzug. Die vorhandenen Übersichtsabfragen liefern die kleine Konfiguration mit; keine zusätzlichen periodischen oder Player-Abrufe.",
-  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.64.6",
+  "release_notes": "## [3.64.7]\n\n- ParkPay: zusätzliche Freigabe für den regulären Buchungsshop mit eigenem Anzeigezeitraum, getrennt von Verkauf und Parkberechtigung. Bestehende unbekannte Einstellungen bleiben unverändert; Ausblenden erhält Grenzen, leere Grenzen werden ausdrücklich entfernt.\n- Validierung effektiver Zeitfenster und atomarer Rückfall bei ungültigen Teiländerungen; vollständige Upserts mit neuen Revisionen und unveränderte Retry-Snapshots. Bestätigte Shop-Konfiguration und gelieferter regulärer Buchungslink im Editor, bisherige Veranstaltungslinks und QR-Codes bleiben erhalten.\n- Gemeinsame mobile Oberfläche sowie Protokoll-, Migrations-, Rechte-, Transport- und Persistenztests für Standalone, WordPress und TYPO3; Einrichtung und ParkPay-Voraussetzungen dokumentiert.",
+  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.64.7",
   "minimum_requirements": {
     "node": "22.5",
     "php": "8.2",
@@ -14,34 +14,34 @@
     "typo3": "13.4"
   },
   "compatibility": {
-    "core_version": "3.64.6",
+    "core_version": "3.64.7",
     "api_version": "1",
-    "wordpress_plugin_version": "3.64.6",
-    "typo3_extension_version": "3.64.6"
+    "wordpress_plugin_version": "3.64.7",
+    "typo3_extension_version": "3.64.7"
   },
   "components": {
     "core": {
-      "version": "3.64.6",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.6.zip?ref=v3.64.6",
-      "sha256": "0085f012cf31039ff4375b7bb2301d21d04e0aa6c012a735f9ddd6c3e5f8d69b"
+      "version": "3.64.7",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.7.zip?ref=v3.64.7",
+      "sha256": "29fe85b3f9be19c4384f51f9600986eae4ad5fa383b7a2172d7e9a0eb4a36dda"
     },
     "standalone": {
-      "version": "3.64.6",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.6.zip?ref=v3.64.6",
-      "sha256": "0085f012cf31039ff4375b7bb2301d21d04e0aa6c012a735f9ddd6c3e5f8d69b"
+      "version": "3.64.7",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.7.zip?ref=v3.64.7",
+      "sha256": "29fe85b3f9be19c4384f51f9600986eae4ad5fa383b7a2172d7e9a0eb4a36dda"
     },
     "wordpress": {
-      "version": "3.64.6",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.64.6.zip?ref=v3.64.6",
-      "sha256": "cefbd2c9c3ac35909bb8a250d682672606fc05ae45395699549d05fef7bb2ef3",
+      "version": "3.64.7",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.64.7.zip?ref=v3.64.7",
+      "sha256": "0cf2e4450dcc7fdc708e88f8d04295bdcb50146f2b7ffe020b21ab421c040cbd",
       "requires_php": "8.1",
       "requires_wordpress": "6.6",
       "tested_up_to": "7.2"
     },
     "typo3": {
-      "version": "3.64.6",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.64.6.zip?ref=v3.64.6",
-      "sha256": "8beebcf732cd2354639247ec85b77e810f2ab838c3146c78f56cf05b262ebb82",
+      "version": "3.64.7",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.64.7.zip?ref=v3.64.7",
+      "sha256": "545418321da1b495e805a8fe6b6548a99d33b8d9c47224f017461eb2d8f5056c",
       "package": "casesound/kiosky",
       "requires_php": "8.2",
       "supported_typo3": [

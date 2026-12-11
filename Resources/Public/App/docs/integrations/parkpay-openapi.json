@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ParkPay Kioski Integration",
-    "version": "1.0.0",
-    "description": "Server-to-server event integration. Max 32768 UTF-8 bytes per POST; 120 requests/minute per valid key. Stable external IDs and monotonically increasing revisions are required. No customer, booking or payment data is returned. Fixed parking periods; explicit zero pricing allowed (free check-ins max 31 calendar days). Existing tickets are never altered by synchronization."
+    "version": "1.1.0",
+    "description": "Server-to-server event integration. Max 32768 UTF-8 bytes per POST; 120 requests/minute per valid key. Stable external IDs and monotonically increasing revisions are required. No customer, booking or payment data is returned. Fixed parking periods; explicit zero pricing allowed (free check-ins max 31 calendar days). Existing tickets are never altered by synchronization. Optional regular-shop visibility requires ParkPay 0.67.0 and migration 063. Parking, sales and shop visibility windows are independent; starts inclusive, ends exclusive. Omitted update values are retained; null clears a time bound."
   },
   "servers": [
     {
@@ -441,6 +441,26 @@
           "active": {
             "type": "boolean",
             "description": "Defaults to ParkPay configuration on create; preserves current state on update."
+          },
+          "showInShop": {
+            "type": "boolean",
+            "description": "Explicit opt-in to regular shop. Defaults false on create; omitted updates retain current value. False preserves visibility bounds."
+          },
+          "shopVisibleFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Inclusive shop visibility start with Z or UTC offset; null unbounded; omitted retained."
+          },
+          "shopVisibleUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Exclusive shop visibility end, later than effective start; null unbounded; omitted retained."
           }
         }
       },
@@ -577,6 +597,41 @@
               "null"
             ],
             "format": "uri"
+          },
+          "publicBookingUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "Complete regular shop URL supplied by ParkPay; null without shop opt-in. Configuration does not guarantee current visibility or bookability."
+          },
+          "publicShopVisibility": {
+            "type": "object",
+            "required": [
+              "enabled",
+              "from",
+              "until"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "from": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "until": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            }
           }
         }
       },

@@ -158,3 +158,13 @@ bei verlorenen Schlüsseln einen neuen erzeugen.
 Hash-Stabilität und datensparsame Fehler. `tests/e2e/kioski.spec.ts` prüft die
 echte HTTP-Schnittstelle mit MariaDB, parallele Erstübernahme, Wiederholungen,
 Revisionen, Deaktivierung, Vorlagen, Preis 0, Modul-/Schlüsselsperren und Admin-UI.
+
+
+## Addendum: regulärer Shop (Vertrag 1.1.0)
+
+ParkPay ab 0.67.0 / Migration 063 ergänzt optional `event.showInShop`,
+`event.shopVisibleFrom`, `event.shopVisibleUntil`; schemaVersion bleibt 1.
+Die vorhandenen Endpunkte, Authentifizierung und Outbox bleiben unverändert.
+Antworten können `publicBookingUrl` und `publicShopVisibility` liefern.
+Die Umsetzung und migrationssichere Bedienung sind in [parkpay.md](parkpay.md#zusätzliche-anzeige-im-regulären-parkpay-shop-ab-kiosky-3647)
+beschrieben; diese lokale Vertragskopie verlangt keine Änderungen an ParkPay.

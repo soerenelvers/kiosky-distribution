@@ -1,9 +1,9 @@
 {
   "name": "Kiosky",
-  "version": "3.64.6",
+  "version": "3.64.7",
   "platform": "typo3",
   "mode": "native",
-  "builtAt": "2026-12-11T11:02:49.569Z",
+  "builtAt": "2026-12-11T14:55:42.718Z",
   "sharedFrontend": true,
   "canonicalBackend": "included",
   "updateManifestUrl": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/latest.json?ref=main"

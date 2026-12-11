@@ -148,3 +148,56 @@ und importierte Termine. Bestehende Installationen behalten bis zu einer solchen
 Änderung ihre bisherigen Regeln. Auch nach Umbenennen und Löschen einer Art bleiben
 Sperren für vorhandene Veranstaltungen bestehen; die Veranstaltungen selbst werden
 nicht gelöscht. Verschlüsselte Systemumzüge erhalten die Freigaben.
+
+## Zusätzliche Anzeige im regulären ParkPay-Shop (ab Kiosky 3.64.7)
+
+Voraussetzung ist **ParkPay ≥ 0.67.0 mit Migration 063**, OpenAPI 1.1.0 bei
+unveränderter `schemaVersion: 1`. Bestehende Verbindung und Schlüssel weiterverwenden.
+Im Veranstaltungseditor unter **ParkPay-Parkangebot** die Checkbox **Zusätzlich auf
+der regulären ParkPay-Buchungsseite anzeigen** setzen. Ohne ausdrückliche Freigabe
+bleibt ein neues Angebot nur über seinen eigenen Veranstaltungslink erreichbar.
+Die Option gilt je zugeordnetem Termin; zusätzliche Serientermine verwenden dieselben
+Felder über die bestehende `occurrenceId`-Zuordnung.
+
+Drei unabhängige Zeiträume:
+
+| Zweck | Felder | Bedeutung |
+| --- | --- | --- |
+| Parkberechtigung | Parkbeginn / Parkende | Fester Parkzeitraum; Gesamtpreis auch bei mehreren Tagen |
+| Verkauf | Buchbar ab / Buchbar bis | Begrenzung des Verkaufs am eigenen Veranstaltungslink und im Shop |
+| Shop-Anzeige | Anzeigen ab / Anzeigen bis | Zusätzliche Begrenzung der regulären Shop-Anzeige |
+
+Anzeige-Beginn ist einschließlich, Ende ausschließlich. Leere, bewusst bearbeitete
+Grenzen werden als `null` übertragen. Ausblenden sendet `showInShop: false`, ohne
+Grenzen zu löschen. Die Zeitfelder verwenden wie der Veranstaltungseditor
+Europe/Berlin; UTC-Antworten werden einschließlich Sommerzeit zurückgerechnet.
+Unveränderte Felder werden nicht aus gerundeten Eingabefeldern neu erzeugt.
+Sind beide effektiven Grenzen bekannt, muss das Ende später liegen; auch eine
+Teiländerung wird gegen die gespeicherte Gegen-Grenze geprüft. Bei unbekannten
+ParkPay-Grenzen bleibt ParkPays Validierung maßgeblich. Eine Ablehnung mit 422
+wird als Fehler angezeigt und nicht unbegrenzt wiederholt; Eingaben korrigieren
+und einen neuen Stand speichern. Der bestätigte Stand bleibt erhalten.
+
+Der Button **Reguläre Buchungsseite** verwendet `publicBookingUrl` unverändert.
+Er beschreibt eine konfigurierte Freigabe, garantiert aber keine momentane Anzeige
+oder Buchbarkeit: Aktivierung, Standort sowie Verkaufs-/Anzeigezeit müssen passen.
+**Buchungslink öffnen/kopieren** und der lokale Event-QR-Code behalten die eigene
+`bookingUrl`. Es werden weder Integrationsschlüssel noch Verwaltungslinks in
+Display-Payloads aufgenommen; keine fremden Iframes benötigt.
+
+### Migration und Rückfall
+
+Kein Datenbankschema- oder Schlüsselwechsel und keine erneute Massensynchronisation.
+Bei alten Zuordnungen werden unbekannte Anzeigeeinstellungen **ausgelassen**, bis der
+Nutzer das jeweilige Feld bewusst bearbeitet. Ein indeterminierter Haken mit Hinweis
+kennzeichnet unbekannte Freigabe. Bereits bekannte, lokal gespeicherte Felder bleiben
+bei Teiländerungen erhalten. Eine neue Antwort kann die zuletzt bestätigte Freigabe
+und Grenzen anzeigen, ohne sie ungefragt in künftige Nachrichten zu übernehmen.
+Jede echte Änderung erzeugt ein vollständiges Upsert mit Titel/Parkzeit und neuer
+Revision; Netzwerk-Retries nutzen unveränderte gespeicherte Payloads. Vorhandene
+Outbox-Aufträge bleiben gültig. 410 bleibt ein manueller Klärungsfall.
+
+Vor einem Rückfall auf eine ältere Kiosky-Version ausstehende neue Aufträge abarbeiten
+oder zusammen mit dem Zustandsbackup wiederherstellen: Ältere Payload-Prüfer kennen
+die drei neuen Felder nicht. Keine Aufträge manuell löschen oder Revisionen zurücksetzen.
+Die Tests verwenden isolierte HTTP-/Datenbank-Fixtures, keine produktive ParkPay-Instanz.

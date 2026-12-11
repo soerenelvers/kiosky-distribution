@@ -1,5 +1,5 @@
-## [3.64.6]
+## [3.64.7]
 
-- Schnellaktionen auf der Übersicht zentral über ein Zahnrad bearbeiten: hinzufügen, umbenennen, Beschreibung und Aktion ändern, entfernen und per Ziehen oder Pfeiltasten sortieren. Speicherung für alle Geräte und Benutzer; Bearbeitung ausschließlich mit tatsächlichen Administrator-Einstellungsrechten.
-- Auswahl aus 33 bekannten Aktionen für Slides, Medienimport, Kanäle, Displays, Gruppen, Matrizen, Veranstaltungen, Vorlagen, Zeitplanung, Presets, Warnungen und Modulansichten. Ein bestimmtes Preset bleibt ausdrücklich zu bestätigen; Warnungen werden über die vorhandene Ziel-/Laufzeitsteuerung vorbereitet.
-- Rollen- und Modulfilter, geschützte konkurrierende Änderungen, leere Auswahl und Abbrechen, responsive Bedienung und Erhalt beim Systemumzug. Die vorhandenen Übersichtsabfragen liefern die kleine Konfiguration mit; keine zusätzlichen periodischen oder Player-Abrufe.
+- ParkPay: zusätzliche Freigabe für den regulären Buchungsshop mit eigenem Anzeigezeitraum, getrennt von Verkauf und Parkberechtigung. Bestehende unbekannte Einstellungen bleiben unverändert; Ausblenden erhält Grenzen, leere Grenzen werden ausdrücklich entfernt.
+- Validierung effektiver Zeitfenster und atomarer Rückfall bei ungültigen Teiländerungen; vollständige Upserts mit neuen Revisionen und unveränderte Retry-Snapshots. Bestätigte Shop-Konfiguration und gelieferter regulärer Buchungslink im Editor, bisherige Veranstaltungslinks und QR-Codes bleiben erhalten.
+- Gemeinsame mobile Oberfläche sowie Protokoll-, Migrations-, Rechte-, Transport- und Persistenztests für Standalone, WordPress und TYPO3; Einrichtung und ParkPay-Voraussetzungen dokumentiert.
