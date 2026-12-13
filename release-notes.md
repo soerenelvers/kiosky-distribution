@@ -1,5 +1,5 @@
-## [3.64.7]
+## [3.64.8]
 
-- ParkPay: zusätzliche Freigabe für den regulären Buchungsshop mit eigenem Anzeigezeitraum, getrennt von Verkauf und Parkberechtigung. Bestehende unbekannte Einstellungen bleiben unverändert; Ausblenden erhält Grenzen, leere Grenzen werden ausdrücklich entfernt.
-- Validierung effektiver Zeitfenster und atomarer Rückfall bei ungültigen Teiländerungen; vollständige Upserts mit neuen Revisionen und unveränderte Retry-Snapshots. Bestätigte Shop-Konfiguration und gelieferter regulärer Buchungslink im Editor, bisherige Veranstaltungslinks und QR-Codes bleiben erhalten.
-- Gemeinsame mobile Oberfläche sowie Protokoll-, Migrations-, Rechte-, Transport- und Persistenztests für Standalone, WordPress und TYPO3; Einrichtung und ParkPay-Voraussetzungen dokumentiert.
+- Ausblendezeitpunkt für automatische Veranstaltungswerbung zentral wählen: Tageswechsel, Einlass, Beginn, Ende oder Pausenbeginn. Bestehende Installationen behalten zunächst die bisherige Automatik. Fehlende gewählte Uhrzeiten fallen auf Ende, ersatzweise Tageswechsel zurück.
+- Identische Fristen für Kanal, virtuelle Slides, Cache und Player; nächste passende Veranstaltung rückt nach. Bis Tagesende benötigte Daten bleiben im Werbekontext verfügbar, ohne archivierte Veranstaltungen im Kalender wieder zu veröffentlichen. Eigene Werbe- und Zwischenslides behalten ihre Ablaufdaten.
+- Gemeinsame mobile Oberfläche sowie Zeitgrenzen-, Sommerzeit-, Cache-, Rechte- und tatsächliche Ausspieltests für Standalone, WordPress und TYPO3.

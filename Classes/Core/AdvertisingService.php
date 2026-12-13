@@ -16,13 +16,15 @@ require_once __DIR__.'/TicketLinks.php';
 /** CMS counterpart of the standalone advertising generator; works only on the current state snapshot. */
 final class AdvertisingService
 {
-    private const DEFAULTS = ['interstitialDurations'=>[],'interstitialIntervals'=>[],'interstitialSlideIds'=>[],'channelSequences'=>[],'enabled'=>false,'maximumSlides'=>15,'maximumEvents'=>15,'eventTypes'=>[],'eventTypeDefaultMedia'=>[],
+    private const EXPIRY_MODES=['legacy','day_end','admission_start','event_start','event_end','break_start'];
+    private const DEFAULTS = ['expiryMode'=>'legacy','interstitialDurations'=>[],'interstitialIntervals'=>[],'interstitialSlideIds'=>[],'channelSequences'=>[],'enabled'=>false,'maximumSlides'=>15,'maximumEvents'=>15,'eventTypes'=>[],'eventTypeDefaultMedia'=>[],
         'durationSeconds'=>12,'showDate'=>false,'showTime'=>true,'showSeconds'=>false,'hour12'=>false,
         'channelName'=>'Werbung','locationIds'=>[],'templateLandscapeId'=>null,'templatePortraitId'=>null];
 
     public static function settings(array $state): array
     {
         $settings = array_replace(self::DEFAULTS, $state['advertisingSettings'] ?? []);
+        if(!in_array($settings['expiryMode'],self::EXPIRY_MODES,true))$settings['expiryMode']='legacy';
         foreach (['eventTypes','locationIds'] as $key) $settings[$key] = self::strings($settings[$key], $key === 'eventTypes' ? 100 : 500);
         $settings['maximumSlides'] = max(1,min(500,(int)($state['advertisingSettings']['maximumSlides'] ?? $state['advertisingSettings']['maximumEvents'] ?? 15)));
         $settings['maximumEvents'] = max(1,min(200,(int)$settings['maximumEvents']));
@@ -36,6 +38,8 @@ final class AdvertisingService
     {
         if(isset($input['maximumSlides']) && (filter_var($input['maximumSlides'],FILTER_VALIDATE_INT)===false || (int)$input['maximumSlides']<1 || (int)$input['maximumSlides']>500))throw new RuntimeException('Slides je Werbekanal müssen zwischen 1 und 500 liegen.',422);
         $previous=self::settings($state);
+        if(array_key_exists('expiryMode',$input)&&!in_array($input['expiryMode'],self::EXPIRY_MODES,true))throw new RuntimeException('Ungültiger Ausblendezeitpunkt für Veranstaltungswerbung.',422);
+        $input['expiryMode']??=$previous['expiryMode'];
         $legacyChanged=!empty($input['templateId'])&&$input['templateId']!==($previous['templateId'] ?? null)&&!array_key_exists('templateLandscapeId',$input)&&!array_key_exists('templatePortraitId',$input);
         foreach(['templateId','templateLandscapeId','templatePortraitId'] as $key)if(!array_key_exists($key,$input))$input[$key]=$previous[$key] ?? null;
         if($legacyChanged)$input['templateLandscapeId']=$input['templatePortraitId']=$input['templateId'];
@@ -171,8 +175,7 @@ final class AdvertisingService
             if(($event['status'] ?? '')==='postponed'&&!array_filter($elements,static fn(array $e):bool=>($e['type'] ?? '')==='event-stamp'&&($e['stampCondition'] ?? '')==='postponed'))$elements[]=['id'=>'advertising-postponed','type'=>'event-stamp','text'=>'VERLEGT AUF {{rescheduledAt}}','stampCondition'=>'postponed','x'=>10,'y'=>12,'width'=>80,'height'=>14,'fontSize'=>48,'color'=>'#c52828','background'=>'transparent','rotation'=>-8,'fontWeight'=>800,'align'=>'center'];
             $document=array_replace($document,['elements'=>$elements,'responsiveLayouts'=>[$orientation=>$elements],'designOrientation'=>$orientation,'orientation'=>$orientation,'type'=>'event','width'=>$orientation==='portrait'?1080:1920,'height'=>$orientation==='portrait'?1920:1080]);
             $document['advertisingConfigHash']=hash('sha256',json_encode($document,JSON_THROW_ON_ERROR));
-            $date=self::overviewDay($event['date'] ?? '');$boundary=self::overviewInstant($event['eventEnd'] ?? '',$date) ?? self::overviewInstant($event['eventStart'] ?? '',$date);
-            if(($event['status'] ?? '')==='postponed'&&empty($event['eventEnd'])&&$date!=='')$boundary=(\DateTimeImmutable::createFromFormat('!Ymd',$date,new \DateTimeZone('Europe/Berlin')))->modify('+1 day')->getTimestamp();
+            $boundary=self::expiry($event,$settings['expiryMode']);
             $result[]=['id'=>'advertising-event:'.$orientation.':'.$event['id'],'name'=>'Werbung · '.$event['title'],'eventId'=>$event['id'],'orientation'=>$orientation,'type'=>'event','document'=>$document,'status'=>'published','endsAt'=>$boundary!==null?gmdate('c',$boundary):null,'tags'=>['Werbung','Veranstaltung',$orientation==='portrait'?'Werbung Hochkant':'Werbung quer'],'locationIds'=>$settings['locationIds'],'virtual'=>true,'automationKey'=>'advertising:event:'.$event['id'],'createdAt'=>$event['createdAt'] ?? '', 'updatedAt'=>$event['updatedAt'] ?? ''];
         }
         return $result;
@@ -270,18 +273,32 @@ final class AdvertisingService
         return $elements;
     }
 
+    public static function expiry(array $event,string $mode):?int
+    {
+        $date=self::overviewDay($event['date']??$event['eventStart']??'');$dayEnd=$date!==''?(\DateTimeImmutable::createFromFormat('!Ymd',$date,new \DateTimeZone('Europe/Berlin')))->modify('+1 day')->getTimestamp():null;
+        $end=self::overviewInstant($event['eventEnd']??'',$date);$start=self::overviewInstant($event['eventStart']??'',$date);
+        if($mode==='legacy')return $end??(($event['status']??'')==='postponed'?$dayEnd:$start);
+        if($mode==='day_end')return $dayEnd;
+        $field=['admission_start'=>'admissionStart','event_start'=>'eventStart','event_end'=>'eventEnd','break_start'=>'breakStart'][$mode]??'eventEnd';
+        return self::overviewInstant($event[$field]??'',$date)??$end??$dayEnd;
+    }
+
+    /** Scoped projection for generated advertising only; never unarchive the source record. */
+    public static function eventContext(array $event):array
+    {
+        if(($event['status']??'')==='archived'&&!empty($event['autoArchived'])&&in_array($event['autoArchivedFrom']??'',['published','cancelled','postponed'],true)){$event['status']=$event['autoArchivedFrom'];unset($event['archivedAt']);}return $event;
+    }
+
     private static function eligible(array $state,array $settings): array
     {
-        $types = array_flip(array_map([self::class,'normalizeType'],$settings['eventTypes']));
-        $today = (new \DateTimeImmutable('@'.QualityClock::now()))->setTimezone(new \DateTimeZone('Europe/Berlin'))->format('Ymd');
-        $events = array_values(array_filter(array_map([EventLifecycle::class,'project'],$state['events']),static function(array $event) use ($types,$today,$state): bool {
-            if (!EventLifecycle::visible($event) || !EventTypeCatalog::visibility($state,(string)($event['eventType']??''),'advertising',empty($event['sourceId'])||isset($types[self::normalizeType((string)($event['eventType']??''))]))) return false;
-            if(($event['status'] ?? '')==='postponed')return true;
-            $date=self::overviewDay($event['date'] ?? '');$boundary=self::overviewInstant($event['eventEnd'] ?? '',$date) ?? self::overviewInstant($event['eventStart'] ?? '',$date);
-            return $boundary !== null ? $boundary >= QualityClock::now() : $date >= $today;
+        $types=array_flip(array_map([self::class,'normalizeType'],$settings['eventTypes']));$mode=$settings['expiryMode'];
+        $today=(new \DateTimeImmutable('@'.QualityClock::now()))->setTimezone(new \DateTimeZone('Europe/Berlin'))->format('Ymd');
+        $events=array_values(array_filter(array_map(static fn(array $e):array=>EventLifecycle::project($mode==='legacy'?$e:self::eventContext($e)),$state['events']),static function(array $event)use($types,$today,$state,$mode):bool{
+            if(!empty($event['deletedAt'])||!empty($event['archivedAt'])||!in_array($event['status']??'',['published','cancelled','postponed'],true)||($mode==='legacy'&&!EventLifecycle::visible($event))||!EventTypeCatalog::visibility($state,(string)($event['eventType']??''),'advertising',empty($event['sourceId'])||isset($types[self::normalizeType((string)($event['eventType']??''))])))return false;
+            if($mode==='legacy'&&($event['status']??'')==='postponed')return true;
+            $boundary=self::expiry($event,$mode);return $boundary!==null?$boundary>QualityClock::now():$mode==='legacy'&&self::overviewDay($event['date']??'')>=$today;
         }));
-        usort($events,static fn(array $a,array $b): int => [($a['eventStart'] ?? $a['date'] ?? ''),$a['title']] <=> [($b['eventStart'] ?? $b['date'] ?? ''),$b['title']]);
-        return $events;
+        usort($events,static fn(array $a,array $b):int=>[($a['eventStart']??$a['date']??''),$a['title']]<=>[($b['eventStart']??$b['date']??''),$b['title']]);return $events;
     }
 
     private static function template(): array

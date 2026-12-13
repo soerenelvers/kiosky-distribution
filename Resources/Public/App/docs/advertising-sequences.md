@@ -101,3 +101,38 @@ Kartengestaltung. Bereits vorhandene Übersichten bleiben unverändert, bis ihre
 Karten gestaltet werden. Keine Veranstaltungskopien oder zusätzlichen Abfragen
 pro Karte. Der [Veranstaltungs-Bildeditor](event-image-editor.md) wirkt ebenfalls
 auf die Bilder in diesen Karten.
+
+## Ausblendezeitpunkt für Veranstaltungswerbung (ab 3.64.8)
+
+Unter **Einstellungen → Werbung → Veranstaltungswerbung ausblenden ab** auswählen:
+
+- **Tageswechsel:** um 00:00 Uhr des Folgetags des angegebenen Veranstaltungsdatums.
+- **Einlasszeit**, **Veranstaltungsbeginn**, **Veranstaltungsende** oder **Pausenbeginn:** ab dem jeweils hinterlegten Zeitpunkt dieses Termins.
+- **Bisherige Automatik:** Ende, ersatzweise Beginn; bleibt beim Update voreingestellt.
+
+Ab dem gewählten Zeitpunkt wird die Werbung nicht mehr ausgeliefert; die Grenze ist
+ausschließlich. Fehlt bei einer ausdrücklich gewählten Uhrzeit das Feld oder ist es
+ungültig, gilt das Veranstaltungsende, ersatzweise der Tageswechsel. Ohne verwertbares
+Datum/Zeiten wird keine neue Veranstaltungswerbung ausgegeben. Uhrzeiten beziehen sich
+wie der Veranstaltungseditor auf Europe/Berlin; UTC-/Offsetangaben und mehrtägige
+Endzeiten werden berücksichtigt. Bei Verlegungen gelten die nach der bestehenden
+Verlegungslogik wirksamen Termindaten. „Pause“ bezeichnet den Beginn der Pause.
+
+Die Regel gilt für beide automatisch erzeugten Werbekanäle und alle Datenquellen.
+Danach rückt die nächste passende Veranstaltung automatisch nach; Anzahl, Reihenfolge
+und Zwischenslides bleiben nach den bestehenden Regeln erhalten. Der Ablaufzeitpunkt
+steht auch an den virtuellen Slides, sodass Cache und Player dieselbe Grenze verwenden.
+Keine neuen regelmäßigen Anfragen, Hintergrundjobs oder Datenbankmigration nötig.
+
+Bei „Tageswechsel“ bleibt eine zuvor veröffentlichte bzw. abgesagte Veranstaltung
+in der Werbung bis Tagesende sichtbar, auch wenn sie am Veranstaltungsende bereits
+automatisch archiviert wurde. Nur die Werbeausgabe erhält dafür einen passenden
+Datenkontext; Kalender, Archiv und ursprünglicher Datensatz werden nicht verändert.
+Bewusst archivierte, gelöschte oder unveröffentlichte Veranstaltungen bleiben verborgen.
+Eigene Werbe-Slides, Tags und Zwischenslides behalten ihre individuellen Ablaufdaten;
+unabhängige Veranstaltungsübersichten und der Website-Kalender werden nicht umgestellt.
+
+Die Einstellung wird zentral mit den Werbeeinstellungen gespeichert, unterliegt deren
+bestehenden Administratorrechten und bleibt bei Teiländerungen und Systemumzügen
+erhalten. Ein Downgrade wertet die neue Option nicht aus und verwendet wieder die
+frühere Automatik. Standalone, WordPress und TYPO3 bieten dieselbe Auswahl.

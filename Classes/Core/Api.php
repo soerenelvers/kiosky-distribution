@@ -2400,22 +2400,25 @@ final class Api
             if (!$slide || (!empty($slide['startsAt']) && strtotime($slide['startsAt'])>QualityClock::now()) || (!empty($slide['endsAt']) && strtotime($slide['endsAt'])<=QualityClock::now())) continue;
             $eventId=$slide['eventId'] ?? $channel['eventId'] ?? (!$assignment?($selection['eventContextId']??null):null);
             $event = $eventId ? ($eventsById[$eventId] ?? null) : null;
-            if($event&&!EventLifecycle::visible($event)&&!(!$assignment&&$event['id']===($selection['eventContextId']??null)&&!empty($event['autoArchived'])))$event=null;
+            $advertising=!empty($slide['virtual'])&&($slide['automationKey']??'')==='advertising:event:'.$eventId;
+            if($advertising&&$event)$event=AdvertisingService::eventContext($event);
+            if($event&&!$advertising&&!EventLifecycle::visible($event)&&!(!$assignment&&$event['id']===($selection['eventContextId']??null)&&!empty($event['autoArchived'])))$event=null;
             $eventSelection=is_array($slide['document']['eventSelection'] ?? null)?$slide['document']['eventSelection']:[];
-            $eventKey=json_encode([$eventSelection,$event['id']??null],JSON_THROW_ON_ERROR);
+            $eventKey=json_encode([$eventSelection,$event['id']??null,$advertising],JSON_THROW_ON_ERROR);
             if(!array_key_exists($eventKey,$eventSelections))$eventSelections[$eventKey]=SlideEventSelection::select($playerEvents,$eventSelection,$event);
             $event=$eventSelections[$eventKey];
             if($event){
-                if(!isset($publicEvents[$event['id']])){
+                $publicKey=$event['id'].':'.($advertising?'advertising':'normal');
+                if(!isset($publicEvents[$publicKey])){
                     if($eventSchedules===null){
                         $eventSchedules=[];$scheduleRules=[];
                         foreach(EasyJobService::roomUseTypes($state['easyjob']['roomUseTypeRules'] ?? []) as $rule)$scheduleRules[$rule['normalizedType']]=$rule;
                         foreach($state['eventSchedules'] as $entry)if(($entry['active']??true)!==false&&!in_array($entry['category']??'',['internal','cancelled'],true)&&($entry['visible']??true)!==false&&($scheduleRules[EasyJobService::normalizedRoomUseType((string)($entry['type']??''))]['visible']??true)!==false)$eventSchedules[$entry['eventId']??''][]=array_intersect_key($entry,array_flip(['id','displayCaption','category','startAt','endAt','roomName']));
                     }
                     unset($event['internalNotes'],$event['lockedFields']);
-                    $event['scheduleEntries']=$eventSchedules[$event['id']]??[];$publicEvents[$event['id']]=$event;
+                    $event['scheduleEntries']=$eventSchedules[$event['id']]??[];$publicEvents[$publicKey]=$event;
                 }
-                $event=$publicEvents[$event['id']];
+                $event=$publicEvents[$publicKey];
             }
             $slide=$projectOverview($slide);
             $slides[] = array_replace($item,['slide' => $slide, 'event' => $event]);
