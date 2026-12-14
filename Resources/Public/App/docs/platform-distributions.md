@@ -29,6 +29,8 @@ Benutzeridentität und der jeweilige State Store.
 
 ### WordPress
 
+Ab 3.64.9 steht die native Dashboard-Kachel [Kiosky – Überblick](wordpress-dashboard-widget.md) zur Verfügung.
+
 Das WordPress-ZIP über **Plugins → Installieren** hochladen und aktivieren. Kiosky
 erscheint mit seinen Arbeitsbereichen als Untermenüs im WordPress-Administrationsmenü.
 Die interne Kiosky-Seitenleiste sowie die separaten Bereiche für Medien- und

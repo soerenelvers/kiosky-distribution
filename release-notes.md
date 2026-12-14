@@ -1,5 +1,5 @@
-## [3.64.8]
+## [3.64.9]
 
-- Ausblendezeitpunkt für automatische Veranstaltungswerbung zentral wählen: Tageswechsel, Einlass, Beginn, Ende oder Pausenbeginn. Bestehende Installationen behalten zunächst die bisherige Automatik. Fehlende gewählte Uhrzeiten fallen auf Ende, ersatzweise Tageswechsel zurück.
-- Identische Fristen für Kanal, virtuelle Slides, Cache und Player; nächste passende Veranstaltung rückt nach. Bis Tagesende benötigte Daten bleiben im Werbekontext verfügbar, ohne archivierte Veranstaltungen im Kalender wieder zu veröffentlichen. Eigene Werbe- und Zwischenslides behalten ihre Ablaufdaten.
-- Gemeinsame mobile Oberfläche sowie Zeitgrenzen-, Sommerzeit-, Cache-, Rechte- und tatsächliche Ausspieltests für Standalone, WordPress und TYPO3.
+- Native WordPress-Dashboard-Kachel „Kiosky – Überblick“ mit aktueller/heutiger und nächster Veranstaltung, Displaystatus sowie gespeicherten gültigen Warnungen und direkten Kiosky-Links. Verschieben, Einklappen und persönliches Ausblenden über die WordPress-Dashboard-Funktionen.
+- Bestehende Benutzerrechte und Modulfreigaben: Betrachter sehen keine Warnungen, eingeschränkte Gestaltungsrollen erhalten keine zusätzlichen Übersichtsrechte. Private Notizen, Zugangsdaten und Player-Schlüssel werden nicht ausgegeben.
+- Menü und Kachel teilen eine nur für den aktuellen Seitenaufruf und die Website gespeicherte Momentaufnahme. Keine zusätzlichen API-/DWD-Abfragen, Mediathek-Scans, Schreibzugriffe oder periodischen Abfragen. Kleine, auf das Dashboard begrenzte responsive Styles. Standalone und TYPO3 bleiben funktional unverändert.
