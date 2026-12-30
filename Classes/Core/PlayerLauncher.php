@@ -20,7 +20,15 @@ final class PlayerLauncher
     /** @return array{body:string,filename:string,contentType:string} */
     public static function download(string $platform, string $playerUrl, string $templateRoot, array $tizenRuntime = []): array
     {
-        if($platform==='samsung-tizen')return ['body'=>self::zip(TizenPlayer::entries($playerUrl,rtrim($templateRoot,'/\\').'/../player/tizen',$tizenRuntime)),'filename'=>'Kiosky-Samsung-Tizen.zip','contentType'=>'application/zip'];
+        if(in_array($platform,['samsung-tizen','samsung-tizen-wgt'],true)){
+            $root=rtrim($templateRoot,'/\\').'/../player/tizen';
+            $wgt=self::zip(TizenPlayer::appEntries($playerUrl,$root,$tizenRuntime));
+            $wgtName='Kiosky-Samsung-Tizen-unsigned.wgt';
+            if($platform==='samsung-tizen-wgt')return ['body'=>$wgt,'filename'=>$wgtName,'contentType'=>'application/widget'];
+            $entries=TizenPlayer::entries($playerUrl,$root,$tizenRuntime);
+            $entries[]=[$wgtName,$wgt,0100644];
+            return ['body'=>self::zip($entries),'filename'=>'Kiosky-Samsung-Tizen.zip','contentType'=>'application/zip'];
+        }
         if (!isset(self::PLATFORMS[$platform])) throw new RuntimeException('Diese Player-Variante ist nicht verfügbar.', 404);
         $url = parse_url($playerUrl);
         if (!$url || !in_array($url['scheme'] ?? '', ['https', 'http'], true) || empty($url['host'])

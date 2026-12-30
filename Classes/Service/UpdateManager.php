@@ -13,7 +13,7 @@ use TYPO3\CMS\Core\Http\RequestFactory;
 
 final readonly class UpdateManager
 {
-    private const VERSION = '3.64.9';
+    private const VERSION = '3.64.10';
 
     public function __construct(
         private ConnectionPool $connectionPool,
@@ -61,16 +61,7 @@ final readonly class UpdateManager
         try {
             $configuration = $this->configuration();
             $url = $this->secureUrl((string)($configuration['updateManifestUrl'] ?? ''));
-            $headers = ['Accept' => 'application/json', 'User-Agent' => 'Kiosky/' . self::VERSION . ' TYPO3-Updater'];
-            $token = trim((string)($configuration['updateAccessToken'] ?? ''));
-            if ($token !== '') {
-                if ($url->getHost() === 'api.github.com') {
-                    $headers += ['Authorization' => 'Bearer ' . $token, 'X-GitHub-Api-Version' => '2022-11-28'];
-                    $headers['Accept'] = 'application/vnd.github.raw+json';
-                } elseif (!in_array($url->getHost(), ['github.com', 'raw.githubusercontent.com'], true)) {
-                    $headers['X-Kiosky-License'] = $token;
-                }
-            }
+            $headers = self::updateRequestHeaders((string)$url, trim((string)($configuration['updateAccessToken'] ?? '')));
             $response = $this->requestFactory->request((string)$url, 'GET', [
                 'headers' => $headers,
                 'timeout' => 30,
@@ -186,6 +177,31 @@ final readonly class UpdateManager
         catch (\Throwable) { return []; }
     }
 
+    /** @return array<string,string> */
+    private static function updateRequestHeaders(string $url, string $token): array
+    {
+        $headers = ['Accept' => 'application/json', 'User-Agent' => 'Kiosky/' . self::VERSION . ' TYPO3-Updater'];
+        $parts = parse_url($url);
+        if (!is_array($parts) || strtolower((string)($parts['scheme'] ?? '')) !== 'https'
+            || empty($parts['host']) || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) return $headers;
+        $host = strtolower((string)$parts['host']);
+        if ($host === 'api.github.com' && (int)($parts['port'] ?? 443) === 443) {
+            $headers['Accept'] = 'application/vnd.github.raw+json';
+            $headers['X-GitHub-Api-Version'] = '2022-11-28';
+            if (self::isGitHubToken($token)) $headers['Authorization'] = 'Bearer ' . $token;
+        } elseif (!in_array($host, ['api.github.com', 'github.com', 'raw.githubusercontent.com'], true)
+            && preg_match('/^ksk_[A-Za-z0-9_-]+$/D', $token)) {
+            // The token is only used for the configured manifest origin, never retyped.
+            $headers['X-Kiosky-License'] = $token;
+        }
+        return $headers;
+    }
+
+    private static function isGitHubToken(string $token): bool
+    {
+        return preg_match('/^(?:gh[opsu]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+|[a-f0-9]{40})$/iD', $token) === 1;
+    }
+
     private function secureUrl(string $value): \GuzzleHttp\Psr7\Uri
     {
         if ($value === '') throw new RuntimeException('Keine Update-Quelle konfiguriert.');
@@ -212,7 +228,14 @@ final readonly class UpdateManager
     private function composerEnvironment(array $configuration): ?array
     {
         $token = trim((string)($configuration['updateAccessToken'] ?? ''));
-        if ($token === '') return null;
+        $origin = parse_url((string)($configuration['updateManifestUrl'] ?? ''));
+        // Composer must not reinterpret a service license or an unrelated
+        // origin's credential as GitHub OAuth. Existing COMPOSER_AUTH for a
+        // licensed repository is managed separately by the installation.
+        if (!self::isGitHubToken($token) || !is_array($origin)
+            || strtolower((string)($origin['scheme'] ?? '')) !== 'https'
+            || !in_array(strtolower((string)($origin['host'] ?? '')), ['api.github.com', 'github.com', 'raw.githubusercontent.com'], true)
+            || (int)($origin['port'] ?? 443) !== 443 || isset($origin['user']) || isset($origin['pass']) || isset($origin['fragment'])) return null;
         $auth = [];
         $configured = getenv('COMPOSER_AUTH');
         if (is_string($configured) && $configured !== '') {

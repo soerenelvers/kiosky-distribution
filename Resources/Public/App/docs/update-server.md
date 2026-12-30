@@ -1,5 +1,10 @@
 # Private Update-Distribution
 
+> Historischer GitHub-Workflow: Der tatsächlich vorhandene Legacy-Distributionspfad
+> ist öffentlich. Für die streng getrennte GitLab-Brückenprüfung siehe
+> [GitLab Bridge Release](GITLAB-BRIDGE-RELEASE.md). Der private Publisher-Guard
+> bleibt unverändert; hieraus folgt keine Freigabe zur Veröffentlichung.
+
 Das Entwicklungsrepository `soerenelvers/kiosky` bleibt privat. Veröffentlichte
 Pakete werden durch GitHub Actions in das separate private Repository
 `soerenelvers/kiosky-distribution` übertragen. Dieses enthält ausschließlich

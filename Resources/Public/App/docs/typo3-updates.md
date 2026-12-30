@@ -23,10 +23,13 @@ Im Kiosky-Modul unter **Updates** wird eine neue Version erst installierbar, wen
 Composer genau den im Stable-Manifest genannten Tag auflösen kann. Nach dem Update
 prüft Kiosky die tatsächlich installierte Version. Bei einem Fehler werden
 `composer.json`, `composer.lock` und der Vendor-Stand automatisch zurückgesetzt.
-Der in der Extension-Konfiguration gesetzte `updateAccessToken` wird dem
-Composer-Kindprozess als `COMPOSER_AUTH` bereitgestellt. Dadurch funktioniert der
-Backend-Updateweg auch dann, wenn der Webserver-Benutzer nicht das globale
-Composer-Home des Administrators verwendet.
+Bei einem für GitHub konfigurierten Update-Manifest wird der gültige
+GitHub-`updateAccessToken` dem Composer-Kindprozess als Github-OAuth in
+`COMPOSER_AUTH` bereitgestellt. Ein Update-Dienst-Lizenzschlüssel (`ksk_`) oder
+ein Token einer anderen Quelle wird niemals als GitHub-OAuth weitergereicht.
+Bereits eingerichtete separate Composer-Zugangsdaten zum lizenzierten
+Update-Dienst bleiben erhalten; die Update-Manifest-URL allein ändert keine
+Composer-Repository-Konfiguration.
 
 Für verwaltete Installationen steht `scripts/deploy-typo3-update.sh` bereit. Es
 verlangt `KIOSKY_TYPO3_PROJECT_DIR`, protokolliert die Version, unterstützt

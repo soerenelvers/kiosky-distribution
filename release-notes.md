@@ -1,5 +1,8 @@
-## [3.64.9]
+## [3.64.10]
 
-- Native WordPress-Dashboard-Kachel „Kiosky – Überblick“ mit aktueller/heutiger und nächster Veranstaltung, Displaystatus sowie gespeicherten gültigen Warnungen und direkten Kiosky-Links. Verschieben, Einklappen und persönliches Ausblenden über die WordPress-Dashboard-Funktionen.
-- Bestehende Benutzerrechte und Modulfreigaben: Betrachter sehen keine Warnungen, eingeschränkte Gestaltungsrollen erhalten keine zusätzlichen Übersichtsrechte. Private Notizen, Zugangsdaten und Player-Schlüssel werden nicht ausgegeben.
-- Menü und Kachel teilen eine nur für den aktuellen Seitenaufruf und die Website gespeicherte Momentaufnahme. Keine zusätzlichen API-/DWD-Abfragen, Mediathek-Scans, Schreibzugriffe oder periodischen Abfragen. Kleine, auf das Dashboard begrenzte responsive Styles. Standalone und TYPO3 bleiben funktional unverändert.
+- Privater Prüfkandidat für den Übergang von GitHub- auf selbst gehostete GitLab-Builds; bestehende Lizenz- und Updatewege bleiben unverändert. Veröffentlichung und produktive Umstellung erst nach vollständiger Freigabe.
+- Geführter Samsung-Tizen-WGT-Installer mit Gerätesuche/-prüfung, bestätigter App-Installation und Neustart; vorhandene Player- und Kopplungsdaten bleiben erhalten.
+- macOS-Player: fehlende Plist-Werte korrekt behandeln; native Prüfungen in einer isolierten GUI-Umgebung.
+- Standalone-Update: Bei teilweise fehlgeschlagenem Backup werden ungesicherte Originale nicht gelöscht; angefangene Kopien werden zurückgesetzt und der Updatezustand atomar aktualisiert.
+- Reproduzierbare isolierte CI-Kandidaten für Standalone, WordPress und TYPO3 mit Player-Feed-/Artefakt-Prüfsummen, bestehender Update- und Lizenzprüfung sowie fest gepinnter historischer CMS-Upgrade-Fixture.
+- Update-Transporte: öffentliche GitHub-Contents-Feeds auch ohne Token in Standalone, WordPress und TYPO3; Zugangsdaten strikt nach konfigurierter HTTPS-Quelle und Typ getrennt, keine Weitergabe über Redirects. Authentischer öffentlicher 3.64.9-WordPress-Upgradeprüfstand ohne Adapterersatz.

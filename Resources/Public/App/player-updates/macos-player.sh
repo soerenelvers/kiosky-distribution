@@ -2,7 +2,8 @@
 # Installed per user. Only the bound HTTPS Kiosky server may provide code.
 set -u
 umask 077
-extract(){ /usr/bin/plutil -extract "$1" raw -o - "$2" 2>/dev/null; }
+# Some macOS plutil errors are printed to stdout; never return those as values.
+extract() ( value=$(/usr/bin/plutil -extract "$1" raw -o - "$2" 2>/dev/null) || exit 1; printf '%s' "$value"; )
 version_valid(){ printf '%s\n' "$1" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; }
 newer(){ version_valid "$1" && version_valid "$2" && awk -v a="$1" -v b="$2" 'BEGIN{split(a,x,".");split(b,y,".");for(i=1;i<=3;i++){if(x[i]+0>y[i]+0)exit 0;if(x[i]+0<y[i]+0)exit 1}exit 1}'; }
 fetch(){
@@ -215,7 +216,7 @@ if [ "${1:-}" = --managed ];then
         [ -n "$browser" ] && printf '%s' "$browser" > "$root/browser.path"
     fi
     [ -x "$browser" ] || exit 3
-    instance=$(extract instance_id "$config" || printf default)
+    instance=$(extract instance_id "$config") || instance=default
     base=$root
     if [ "$instance" != default ];then base=$(dirname "$(dirname "$root")");fi
     mac_tools || exit 3
@@ -271,7 +272,7 @@ url=$(extract player_url "$config") || exit 3
 identity=$(printf '%s' "$url" | /usr/bin/shasum -a 256);identity=$(printf '%s' "$identity" | cut -c 1-24)
 players="$HOME/Library/Application Support/Kiosky/players"
 base="$players/$identity"
-instance=$(extract instance_id "$config" || printf default)
+instance=$(extract instance_id "$config") || instance=default
 [ "$instance" = default ] || printf '%s' "$instance" | grep -Eq '^[a-f0-9]{32}$' || exit 3
 root=$base
 [ "$instance" = default ] || root="$base/instances/$instance"
