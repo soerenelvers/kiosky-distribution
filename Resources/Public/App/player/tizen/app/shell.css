@@ -23,3 +23,15 @@ iframe{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;borde
 #storage-warning{position:fixed;bottom:0;left:0;right:0;z-index:5;padding:12px;margin:0;background:#111;color:#ffd87b;font-size:22px}
 
 .pairing-code.is-paired{font-size:3.3vw;letter-spacing:.03em}
+
+/* Keep the native status above the full-sized iframe until actual renderer readiness. */
+#setup{position:fixed;top:0;left:0;right:0;bottom:0;z-index:20;background:radial-gradient(circle at 78% 14%,rgba(53,121,91,.26),transparent 44vw),#08110f}
+#legacy-warning{position:fixed;bottom:2vh;left:5vw;right:5vw;z-index:21;padding:1.6vh 2vw;margin:0;text-align:center;background:#08110f;color:#ffd87b;font-size:1.55vw;border:2px solid #385448;border-radius:12px}
+
+/* Hardware diagnostic: high-contrast readable status and visible retry/timer proof. */
+#status{font-size:2.05vw;color:#fff;font-weight:bold;margin:1vh 0;line-height:1.22}
+#native-diag{margin:0 0 1.2vh;padding:.9vh 1vw;border:2px solid #385448;border-radius:10px;color:#ffd87b;font-size:1.8vw;font-weight:bold;line-height:1.2}
+.player-panel{padding:2.8vh 3.4vw}.brand{margin-bottom:1vh}.lead{margin-bottom:1.2vh}.pairing-code{padding:1.2vh 1vw}.remote-help{margin-top:.8vh}
+
+/* Private storage diagnostics belong to the setup/menu, never confirmed full-screen content. */
+#setup[hidden]~#storage-warning{display:none!important}

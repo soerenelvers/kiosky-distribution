@@ -8,6 +8,7 @@
  <tizen:privilege name="http://tizen.org/privilege/internet"/>
  <tizen:privilege name="http://developer.samsung.com/privilege/appcommon"/>
  <access origin="__ORIGIN__" subdomains="false"/>
+ <tizen:allow-navigation>__NAV_HOST__</tizen:allow-navigation>
  <tizen:content-security-policy>default-src 'self'; script-src 'self' $WEBAPIS; style-src 'self'; connect-src __ORIGIN__; frame-src __ORIGIN__; img-src 'self'; object-src 'none'; base-uri 'none';</tizen:content-security-policy>
  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
  <tizen:metadata key="http://samsung.com/tv/metadata/use.network" value="true"/>

@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "source_commit": "fa26c6d90ce0d30cd285d7544e8a79c19e27f74d",
+  "source_commit": "671d033184c012a6ab8057d701fc8277b720ae32",
   "product": "kiosky",
-  "version": "3.64.11",
-  "released_at": "2026-12-30T21:51:32.989Z",
+  "version": "3.64.12",
+  "released_at": "2026-12-31T17:34:28.977Z",
   "channel": "stable",
-  "release_notes": "## [3.64.11]\n\n- Samsung-Tizen-Installationspaket bindet die geprüfte Kiosky-Serveradresse direkt in das Player-Skript ein; die lokale Konfigurationsdatei bleibt für Installationswerkzeuge erhalten. Keine gelockerte Herkunfts- oder Netzwerkrichtlinie.\n- Kopplungsansicht im einheitlichen Kiosky-Design, klare Zustände für Start, leeres Display und technische Fehler; vorhandene Kopplung bleibt bei fehlgeschlagenem Anzeigeabruf erhalten. Reguläre Player-Wiederherstellung bleibt unverändert.\n- TV-Startdiagnose ohne sensible Schlüssel, überprüfbare Serverstatusmeldungen und Wiederholungsfunktion; 404/410 unterbinden unberechtigte Ausspielung ohne automatische Neukopplung.\n- Prüfkandidat mit echten WGT-/ZIP- und isolierten Browser-Regressionsprüfungen. Konkrete Samsung-Hardwarefreigabe bleibt separat.",
-  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.64.11",
+  "release_notes": "## [3.64.12]\n\n- Übergangsrelease: Kiosky-Updates verwenden nach verifiziertem Paketbau den direkten öffentlichen GitLab-Distributionskanal, ohne frühere GitHub- oder Lizenzschlüssel an GitLab weiterzugeben. Individuell konfigurierte Quellen bleiben erhalten.\n- Optionaler lizenzierter Update-Dienst: streng geprüfte serverseitige GitLab-Paketquelle; bestehende Lizenzdaten und der bisherige Speicherpfad bleiben getrennt.\n- Private Prüfartefakte, Quellkarten und nicht freigegebene Dateien werden nicht veröffentlicht. Composer-Repositorywechsel ist ein eigener, kontrollierter Migrationsschritt.",
+  "release_notes_url": "https://gitlab.delevel.de/kiosky-public/kiosky-distribution/-/tree/v3.64.12",
   "minimum_requirements": {
     "node": "22.5",
     "php": "8.2",
@@ -14,34 +14,34 @@
     "typo3": "13.4"
   },
   "compatibility": {
-    "core_version": "3.64.11",
+    "core_version": "3.64.12",
     "api_version": "1",
-    "wordpress_plugin_version": "3.64.11",
-    "typo3_extension_version": "3.64.11"
+    "wordpress_plugin_version": "3.64.12",
+    "typo3_extension_version": "3.64.12"
   },
   "components": {
     "core": {
-      "version": "3.64.11",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.11.zip?ref=v3.64.11",
-      "sha256": "2cacb808d82cdbc61d8208d3a232ded5d9869d76b7fe52c7669f3dd781956140"
+      "version": "3.64.12",
+      "download_url": "https://gitlab.delevel.de/api/v4/projects/14/packages/generic/kiosky-distribution/3.64.12/kiosky-app-3.64.12.zip",
+      "sha256": "f90c4af8de3943445eee43e9c06f7befb8c3fd6318e4f2596f1272a2c1091ea2"
     },
     "standalone": {
-      "version": "3.64.11",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.11.zip?ref=v3.64.11",
-      "sha256": "2cacb808d82cdbc61d8208d3a232ded5d9869d76b7fe52c7669f3dd781956140"
+      "version": "3.64.12",
+      "download_url": "https://gitlab.delevel.de/api/v4/projects/14/packages/generic/kiosky-distribution/3.64.12/kiosky-app-3.64.12.zip",
+      "sha256": "f90c4af8de3943445eee43e9c06f7befb8c3fd6318e4f2596f1272a2c1091ea2"
     },
     "wordpress": {
-      "version": "3.64.11",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.64.11.zip?ref=v3.64.11",
-      "sha256": "87e9fd365675af3cda08c2966998465f0a03335ab6b7fc1139d30a3142a0679b",
+      "version": "3.64.12",
+      "download_url": "https://gitlab.delevel.de/api/v4/projects/14/packages/generic/kiosky-distribution/3.64.12/kiosky-wordpress-3.64.12.zip",
+      "sha256": "21a3933ec0c7fe62edc0cca12976b3647a29cad4d7764b7cd05467c7b1330f60",
       "requires_php": "8.1",
       "requires_wordpress": "6.6",
       "tested_up_to": "7.2"
     },
     "typo3": {
-      "version": "3.64.11",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.64.11.zip?ref=v3.64.11",
-      "sha256": "d146e0e312bd6a0d24396729c78985b8972de02353e2f5da5ca71b096c591668",
+      "version": "3.64.12",
+      "download_url": "https://gitlab.delevel.de/api/v4/projects/14/packages/generic/kiosky-distribution/3.64.12/kiosky_3.64.12.zip",
+      "sha256": "158a702997f850e5de74f9fa9c066ceff83f971b6ca56c39828168079841a171",
       "package": "casesound/kiosky",
       "requires_php": "8.2",
       "supported_typo3": [

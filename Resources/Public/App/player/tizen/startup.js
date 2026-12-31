@@ -21,11 +21,13 @@
   var slide=document.getElementById('player-slide');
   if(slide&&slide.classList.contains('is-visible')){
    var empty=slide.querySelector('.player-empty-channel strong');
-   ready=true;failed=false;signal(empty&&empty.textContent==='Willkommen'?'empty':'ready');
+   var noContent=!!(empty&&(empty.textContent==='Willkommen'||empty.textContent==='Lizenzfreigabe fehlt'));
+   if(document.documentElement)document.documentElement.classList.toggle('tv-content-active',!noContent);
+   ready=true;failed=false;signal(noContent?'empty':'ready');
    var panel=document.getElementById('tv-startup');if(panel&&panel.parentNode)panel.parentNode.removeChild(panel);
    return;
   }
-  if(document.getElementById('tv-pairing-rejected')){ready=false;signal('rejected');return;}
+  if(document.getElementById('tv-pairing-rejected')){if(document.documentElement)document.documentElement.classList.remove('tv-content-active');ready=false;signal('rejected');return;}
   if(!ready&&Date.now()-started>20000&&!failed)showProblem('timeout','Die Display-Ausgabe wurde noch nicht gestartet. Verbindung im Player-Menü erneut versuchen.');
  }
  window.addEventListener('error',function(event){
@@ -34,8 +36,10 @@
   else if(event.target===window||event.error)showProblem('script-error','Das Anzeigeprogramm konnte nicht gestartet werden. Version und TV-Kompatibilität prüfen.');
  },true);
  window.addEventListener('unhandledrejection',function(){if(!ready)showProblem('script-error','Das Anzeigeprogramm konnte nicht gestartet werden. Version und TV-Kompatibilität prüfen.');});
- window.addEventListener('kiosky:tv-pairing-rejected',function(){ready=false;failed=false;signal('rejected');});
+ window.addEventListener('kiosky:tv-pairing-rejected',function(){if(document.documentElement)document.documentElement.classList.remove('tv-content-active');ready=false;failed=false;signal('rejected');});
  document.addEventListener('keydown',function(event){if(!ready&&(event.keyCode===27||event.keyCode===10009)){event.preventDefault();if(window.parent!==window)window.parent.postMessage({type:'kiosky:tv-menu'},'*');}});
+ // Observe renderer replacements immediately, so chrome does not flash on content transitions.
+ if(window.MutationObserver&&document.body)new MutationObserver(check).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
  timer=setInterval(check,1000);window.addEventListener('pagehide',function(){clearInterval(timer);});
  signal('loading');check();
 })();

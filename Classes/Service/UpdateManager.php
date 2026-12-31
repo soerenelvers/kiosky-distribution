@@ -13,7 +13,9 @@ use TYPO3\CMS\Core\Http\RequestFactory;
 
 final readonly class UpdateManager
 {
-    private const VERSION = '3.64.11';
+    private const VERSION = '3.64.12';
+    private const PACKAGED_MANIFEST_URL = 'https://gitlab.delevel.de/kiosky-public/kiosky-distribution/-/raw/main/latest.json';
+    private const LEGACY_MANIFEST_URL = 'https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/latest.json?ref=main';
 
     public function __construct(
         private ConnectionPool $connectionPool,
@@ -173,8 +175,23 @@ final readonly class UpdateManager
     /** @return array<string,mixed> */
     private function configuration(): array
     {
-        try { return $this->extensionConfiguration->get('kiosky'); }
-        catch (\Throwable) { return []; }
+        try { $configuration = $this->extensionConfiguration->get('kiosky'); }
+        catch (\Throwable) { $configuration = []; }
+        $configuration['updateManifestUrl'] = self::migrateLegacyManifest(
+            (string)($configuration['updateManifestUrl'] ?? ''), self::PACKAGED_MANIFEST_URL
+        );
+        return $configuration;
+    }
+
+    // Never overwrite persisted settings; a custom source and Composer
+    // repositories/credentials remain explicitly admin-managed.
+    public static function migrateLegacyManifest(string $configured, string $packaged): string
+    {
+        if (($configured === '' || $configured === self::LEGACY_MANIFEST_URL)
+            && preg_match('#^https://gitlab\.delevel\.de/[A-Za-z0-9][A-Za-z0-9_.-]*(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)*/kiosky-distribution/-/raw/main/latest\.json$#D', $packaged) === 1) {
+            return $packaged;
+        }
+        return $configured;
     }
 
     /** @return array<string,string> */
@@ -189,7 +206,7 @@ final readonly class UpdateManager
             $headers['Accept'] = 'application/vnd.github.raw+json';
             $headers['X-GitHub-Api-Version'] = '2022-11-28';
             if (self::isGitHubToken($token)) $headers['Authorization'] = 'Bearer ' . $token;
-        } elseif (!in_array($host, ['api.github.com', 'github.com', 'raw.githubusercontent.com'], true)
+        } elseif (!in_array($host, ['api.github.com', 'github.com', 'raw.githubusercontent.com', 'gitlab.delevel.de'], true)
             && preg_match('/^ksk_[A-Za-z0-9_-]+$/D', $token)) {
             // The token is only used for the configured manifest origin, never retyped.
             $headers['X-Kiosky-License'] = $token;

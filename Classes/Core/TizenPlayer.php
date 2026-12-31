@@ -3,8 +3,11 @@ declare(strict_types=1);
 namespace Kiosky\Core;
 final class TizenPlayer {
  public static function appEntries(string $playerUrl,string $root,array $runtime):array {
-  $url=parse_url($playerUrl);if(!$url||!in_array($url['scheme']??'',['http','https'],true)||empty($url['host'])||isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])||preg_match('/[\x00-\x20"<>]/',$playerUrl))throw new \RuntimeException('Ungültige TV-Serveradresse.',422);
+  $url=parse_url($playerUrl);if(!$url||!in_array($url['scheme']??'',['http','https'],true)||empty($url['host'])||isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])||(preg_match('/[\x00-\x20"<>]/',$playerUrl)||str_contains($playerUrl,chr(92))))throw new \RuntimeException('Ungültige TV-Serveradresse.',422);
   $origin=$url['scheme'].'://'.$url['host'].(isset($url['port'])?':'.$url['port']:'');if(!preg_match('#^[a-zA-Z0-9.:/\[\]-]+$#',$origin))throw new \RuntimeException('Ungültiger Servername.',422);
+  // Tizen WRT navigation allow-list is domain-only; CSP and binding retain the exact origin.
+  $navHost=strtolower($url['host']);
+  if(strlen($navHost)>253||preg_match('/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/D',$navHost)!==1)throw new \RuntimeException('Ungültiger TV-Navigationshost.',422);
   $versionFile=$root.'/../../build-info.json';$version=is_readable($versionFile)?(json_decode((string)file_get_contents($versionFile),true)['version']??''):trim((string)file_get_contents(__DIR__.'/../../../VERSION'));
   if(!preg_match('/^\d+\.\d+\.\d+$/',$version))throw new \RuntimeException('TV-Versionsmetadaten fehlen.',503);
   if(empty($runtime['playerBaseUrl']))throw new \RuntimeException('TV-Serverkonfiguration fehlt.',503);
@@ -18,10 +21,10 @@ final class TizenPlayer {
   $marker='null/*__KIOSKY_BINDING__*/';
   $entries=[];foreach(['index.html','native.js','shell.css','icon.png','config.xml'] as $name){
    $data=self::file($root.'/app/'.$name);
-   if($name==='config.xml')$data=str_replace(['__VERSION__','__ORIGIN__'],[$version,$origin],$data);
+   if($name==='config.xml')$data=str_replace(['__VERSION__','__ORIGIN__','__NAV_HOST__'],[$version,$origin,$navHost],$data);
    if($name==='native.js'){
-    if(substr_count($data,$marker)!==1)throw new \RuntimeException('TV-Installationsvorlage ist ungültig.',503);
-    $data=str_replace($marker,$encoded,$data);
+    if(substr_count($data,$marker)!==1||substr_count($data,'__KIOSKY_PACKAGE_VERSION__')!==1)throw new \RuntimeException('TV-Installationsvorlage ist ungültig.',503);
+    $data=str_replace([$marker,'__KIOSKY_PACKAGE_VERSION__'],[$encoded,$version],$data);
    }
    $entries[]=[$name,$data,0100644];
   }

@@ -1,6 +1,5 @@
-## [3.64.11]
+## [3.64.12]
 
-- Samsung-Tizen-Installationspaket bindet die geprüfte Kiosky-Serveradresse direkt in das Player-Skript ein; die lokale Konfigurationsdatei bleibt für Installationswerkzeuge erhalten. Keine gelockerte Herkunfts- oder Netzwerkrichtlinie.
-- Kopplungsansicht im einheitlichen Kiosky-Design, klare Zustände für Start, leeres Display und technische Fehler; vorhandene Kopplung bleibt bei fehlgeschlagenem Anzeigeabruf erhalten. Reguläre Player-Wiederherstellung bleibt unverändert.
-- TV-Startdiagnose ohne sensible Schlüssel, überprüfbare Serverstatusmeldungen und Wiederholungsfunktion; 404/410 unterbinden unberechtigte Ausspielung ohne automatische Neukopplung.
-- Prüfkandidat mit echten WGT-/ZIP- und isolierten Browser-Regressionsprüfungen. Konkrete Samsung-Hardwarefreigabe bleibt separat.
+- Übergangsrelease: Kiosky-Updates verwenden nach verifiziertem Paketbau den direkten öffentlichen GitLab-Distributionskanal, ohne frühere GitHub- oder Lizenzschlüssel an GitLab weiterzugeben. Individuell konfigurierte Quellen bleiben erhalten.
+- Optionaler lizenzierter Update-Dienst: streng geprüfte serverseitige GitLab-Paketquelle; bestehende Lizenzdaten und der bisherige Speicherpfad bleiben getrennt.
+- Private Prüfartefakte, Quellkarten und nicht freigegebene Dateien werden nicht veröffentlicht. Composer-Repositorywechsel ist ein eigener, kontrollierter Migrationsschritt.

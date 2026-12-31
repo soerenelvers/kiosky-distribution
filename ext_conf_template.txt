@@ -2,7 +2,7 @@
 externalApiKey =
 
 # cat=Kiosky/Updates; type=string; label=Update-Manifest: HTTPS-Adresse des Release-Manifests.
-updateManifestUrl = https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/latest.json?ref=main
+updateManifestUrl = https://gitlab.delevel.de/kiosky-public/kiosky-distribution/-/raw/main/latest.json
 
 # cat=Kiosky/Updates; type=string; label=Update-/Lizenzschlüssel: Token für private GitHub-Releases oder den Kiosky-Update-Service.
 updateAccessToken =
