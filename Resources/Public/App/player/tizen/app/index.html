@@ -1,5 +1,14 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=1920"><title>Kiosky TV Player</title><link rel="stylesheet" href="shell.css"></head><body>
-<main id="setup"><h1>Kiosky TV Player</h1><p id="status" role="status">Verbindung wird hergestellt …</p><div id="code" aria-label="Kopplungscode">······</div><div id="controls"><button id="retry">Verbindung erneut versuchen</button><button id="reset">Neu koppeln</button><button id="exit">App beenden</button></div><p>Im Kiosky-Backend unter Displays → Player einrichten → Code koppeln zuordnen.<br>Zurück öffnet dieses Menü. Mit der Fernbedienung auswählen und OK drücken.</p></main>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=1920"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#08110f"><title>Kiosky TV Player</title><link rel="stylesheet" href="shell.css"></head><body>
+<main id="setup"><section class="player-panel" aria-label="Kiosky Player koppeln">
+  <div class="brand"><span aria-hidden="true">K</span>KIOSKY PLAYER</div>
+  <p class="eyebrow">Samsung Tizen</p>
+  <h1 id="setup-title">Player mit einem<br>Display verbinden.</h1>
+  <p id="setup-lead" class="lead">Im Kiosky-Backend unter Displays → Player einrichten → Code koppeln zuordnen.</p>
+  <div id="code" class="pairing-code" aria-label="Kopplungscode">······</div>
+  <p id="status" role="status" aria-live="polite">Verbindung wird hergestellt …</p>
+  <div id="controls" class="actions"><button id="retry" type="button">Verbindung erneut versuchen</button><button id="reset" type="button" class="quiet">Neu koppeln</button><button id="exit" type="button" class="quiet">App beenden</button></div>
+  <p class="remote-help">Mit den Pfeiltasten auswählen und OK drücken. Zurück öffnet dieses Menü.</p>
+</section></main>
 <p id="storage-warning" hidden>Kopplung kann nicht dauerhaft gespeichert werden. TV-Speicher prüfen.</p>
 <iframe id="screen" title="Display-Ausgabe" allow="autoplay; fullscreen" allowfullscreen hidden referrerpolicy="no-referrer"></iframe>
 <script src="$WEBAPIS/webapis/webapis.js"></script><script src="native.js"></script></body></html>

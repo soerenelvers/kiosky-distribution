@@ -13,7 +13,7 @@ use TYPO3\CMS\Core\Http\RequestFactory;
 
 final readonly class UpdateManager
 {
-    private const VERSION = '3.64.10';
+    private const VERSION = '3.64.11';
 
     public function __construct(
         private ConnectionPool $connectionPool,

@@ -6,3 +6,12 @@ body.player-mode{top:0;left:0;right:0;bottom:0}
 .player-brand,.player-status{font-size:18px}.display-player section strong{font-size:6vw}.display-player section p{font-size:2.2vw}.display-player section small{font-size:1.4vw}
 .slide-clock,.wayfinding-clock{font-size:2vw}.wf-arrow{font-size:5vw}.wf-countdown{font-size:4vw}
 @supports not (width:1cqw){.event-overview-designed-row>*+*{margin-left:var(--overview-detail-gap)}.qr-with-caption.is-left>.qr-caption-text,.qr-with-caption.is-right>.qr-caption-text{margin:0 .3em}}
+
+/* Startup and failure use the same dark/mint visual language as the native pairing screen.
+   Normal presentation (including the existing shared empty-channel layout) is not overlaid. */
+.tv-startup{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 78% 14%,rgba(53,121,91,.26),transparent 44vw),#08110f;color:#f4f7f5;font:1.55vw Arial,sans-serif;text-align:center;padding:5vh 6vw}
+.tv-startup section{width:62vw;padding:4vh 4vw;border:2px solid #263630;border-radius:28px;background:#0d1915}
+.tv-startup-brand{display:inline-flex;align-items:center;font-size:1.55vw;font-weight:bold;letter-spacing:.18em;color:#f4f7f5}
+.tv-startup-brand span{display:inline-flex;align-items:center;justify-content:center;width:2.6vw;height:2.6vw;margin-right:.6vw;border:2px solid #4f6c61;border-radius:10px;color:#9cf0cc;letter-spacing:0}
+.tv-startup h1{font-size:3.8vw;line-height:1.04;letter-spacing:-.045em;margin:2.5vh 0}
+.tv-startup p{line-height:1.45;color:#aebdb6;margin:1.4vh 0}

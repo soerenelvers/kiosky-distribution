@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "source_commit": "2f0f9947c4dcc95b23b324efe089521db5ab6c24",
+  "source_commit": "fa26c6d90ce0d30cd285d7544e8a79c19e27f74d",
   "product": "kiosky",
-  "version": "3.64.10",
-  "released_at": "2026-12-30T13:58:03.275Z",
+  "version": "3.64.11",
+  "released_at": "2026-12-30T21:51:32.989Z",
   "channel": "stable",
-  "release_notes": "## [3.64.10]\n\n- Privater Prüfkandidat für den Übergang von GitHub- auf selbst gehostete GitLab-Builds; bestehende Lizenz- und Updatewege bleiben unverändert. Veröffentlichung und produktive Umstellung erst nach vollständiger Freigabe.\n- Geführter Samsung-Tizen-WGT-Installer mit Gerätesuche/-prüfung, bestätigter App-Installation und Neustart; vorhandene Player- und Kopplungsdaten bleiben erhalten.\n- macOS-Player: fehlende Plist-Werte korrekt behandeln; native Prüfungen in einer isolierten GUI-Umgebung.\n- Standalone-Update: Bei teilweise fehlgeschlagenem Backup werden ungesicherte Originale nicht gelöscht; angefangene Kopien werden zurückgesetzt und der Updatezustand atomar aktualisiert.\n- Reproduzierbare isolierte CI-Kandidaten für Standalone, WordPress und TYPO3 mit Player-Feed-/Artefakt-Prüfsummen, bestehender Update- und Lizenzprüfung sowie fest gepinnter historischer CMS-Upgrade-Fixture.\n- Update-Transporte: öffentliche GitHub-Contents-Feeds auch ohne Token in Standalone, WordPress und TYPO3; Zugangsdaten strikt nach konfigurierter HTTPS-Quelle und Typ getrennt, keine Weitergabe über Redirects. Authentischer öffentlicher 3.64.9-WordPress-Upgradeprüfstand ohne Adapterersatz.",
-  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.64.10",
+  "release_notes": "## [3.64.11]\n\n- Samsung-Tizen-Installationspaket bindet die geprüfte Kiosky-Serveradresse direkt in das Player-Skript ein; die lokale Konfigurationsdatei bleibt für Installationswerkzeuge erhalten. Keine gelockerte Herkunfts- oder Netzwerkrichtlinie.\n- Kopplungsansicht im einheitlichen Kiosky-Design, klare Zustände für Start, leeres Display und technische Fehler; vorhandene Kopplung bleibt bei fehlgeschlagenem Anzeigeabruf erhalten. Reguläre Player-Wiederherstellung bleibt unverändert.\n- TV-Startdiagnose ohne sensible Schlüssel, überprüfbare Serverstatusmeldungen und Wiederholungsfunktion; 404/410 unterbinden unberechtigte Ausspielung ohne automatische Neukopplung.\n- Prüfkandidat mit echten WGT-/ZIP- und isolierten Browser-Regressionsprüfungen. Konkrete Samsung-Hardwarefreigabe bleibt separat.",
+  "release_notes_url": "https://github.com/soerenelvers/kiosky-distribution/tree/v3.64.11",
   "minimum_requirements": {
     "node": "22.5",
     "php": "8.2",
@@ -14,34 +14,34 @@
     "typo3": "13.4"
   },
   "compatibility": {
-    "core_version": "3.64.10",
+    "core_version": "3.64.11",
     "api_version": "1",
-    "wordpress_plugin_version": "3.64.10",
-    "typo3_extension_version": "3.64.10"
+    "wordpress_plugin_version": "3.64.11",
+    "typo3_extension_version": "3.64.11"
   },
   "components": {
     "core": {
-      "version": "3.64.10",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.10.zip?ref=v3.64.10",
-      "sha256": "188d819f66e96969104e3514a0731e4380ff76695b7940d1091e38fd7bfaec30"
+      "version": "3.64.11",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.11.zip?ref=v3.64.11",
+      "sha256": "2cacb808d82cdbc61d8208d3a232ded5d9869d76b7fe52c7669f3dd781956140"
     },
     "standalone": {
-      "version": "3.64.10",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.10.zip?ref=v3.64.10",
-      "sha256": "188d819f66e96969104e3514a0731e4380ff76695b7940d1091e38fd7bfaec30"
+      "version": "3.64.11",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-app-3.64.11.zip?ref=v3.64.11",
+      "sha256": "2cacb808d82cdbc61d8208d3a232ded5d9869d76b7fe52c7669f3dd781956140"
     },
     "wordpress": {
-      "version": "3.64.10",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.64.10.zip?ref=v3.64.10",
-      "sha256": "3547e52995ff2b0c0ddbd587aedfd0ef3099cc5ac1071ef3f0740d3db4c1d231",
+      "version": "3.64.11",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky-wordpress-3.64.11.zip?ref=v3.64.11",
+      "sha256": "87e9fd365675af3cda08c2966998465f0a03335ab6b7fc1139d30a3142a0679b",
       "requires_php": "8.1",
       "requires_wordpress": "6.6",
       "tested_up_to": "7.2"
     },
     "typo3": {
-      "version": "3.64.10",
-      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.64.10.zip?ref=v3.64.10",
-      "sha256": "7d31bf3b50fdcfcffe0899a459912db96982074d2b26d91389c7f9ea8ee8c265",
+      "version": "3.64.11",
+      "download_url": "https://api.github.com/repos/soerenelvers/kiosky-distribution/contents/dist/kiosky_3.64.11.zip?ref=v3.64.11",
+      "sha256": "d146e0e312bd6a0d24396729c78985b8972de02353e2f5da5ca71b096c591668",
       "package": "casesound/kiosky",
       "requires_php": "8.2",
       "supported_typo3": [

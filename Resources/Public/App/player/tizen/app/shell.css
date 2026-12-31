@@ -1,3 +1,25 @@
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font:28px Arial,sans-serif}main{box-sizing:border-box;padding:5vh 6vw;max-width:1600px;margin:auto}h1{font-size:52px}#code{font-size:110px;font-weight:bold;letter-spacing:18px;margin:35px 0}p{line-height:1.5}button{background:#154c91;border:3px solid transparent;color:white;font:inherit;padding:18px 26px;margin:12px;min-height:72px}button:focus{outline:5px solid #fff;border-color:#111}iframe{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;border:0;background:#000}[hidden]{display:none!important}#storage-warning{color:#ffd87b}
+/* TV-sized adaptation of the Kiosky browser pairing screen; CSS supported by Tizen 6.0. */
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08110f;color:#f4f7f5;font:28px Arial,sans-serif}
+*{box-sizing:border-box}
+body{background:radial-gradient(circle at 78% 14%,rgba(53,121,91,.26),transparent 44vw),#08110f}
+main{width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:5vh 6vw}
+.player-panel{width:70vw;max-width:1344px;text-align:center;padding:4vh 4vw;border:2px solid #263630;border-radius:28px;background:#0d1915;box-shadow:0 24px 80px rgba(0,0,0,.28)}
+.brand{display:inline-flex;align-items:center;font-size:1.55vw;font-weight:bold;letter-spacing:.18em;margin-bottom:2vh}
+.brand span{display:inline-flex;align-items:center;justify-content:center;width:2.6vw;height:2.6vw;margin-right:.6vw;border:2px solid #4f6c61;border-radius:10px;color:#9cf0cc;letter-spacing:0}
+.eyebrow{margin:0 0 1.4vh;color:#9cf0cc;font-size:1.15vw;font-weight:bold;letter-spacing:.2em;text-transform:uppercase}
+h1{font-size:3.8vw;line-height:1.04;letter-spacing:-.045em;margin:0 0 2vh}
+.lead,#status,.remote-help{color:#aebdb6;line-height:1.45}
+.lead{font-size:1.5vw;margin:0 auto 2.3vh;max-width:52vw}
+.pairing-code{font-variant-numeric:tabular-nums;letter-spacing:.20em;font-weight:850;font-size:5.7vw;color:#9cf0cc;padding:2vh 1vw;border:2px solid #385448;border-radius:20px;background:#0a1512}
+#status{font-size:1.55vw;margin:2vh 0}
+.actions{display:flex;justify-content:center;flex-wrap:wrap}
+button{border:3px solid transparent;border-radius:11px;background:#9cf0cc;color:#092019;font:inherit;font-size:1.35vw;font-weight:bold;padding:1.4vh 1.3vw;margin:.4vh .35vw;min-height:6vh}
+button.quiet{background:#1d2d28;color:#e4ece8}
+button:focus{outline:4px solid #f4f7f5;outline-offset:3px}
+button:disabled{opacity:.5}
+.remote-help{font-size:1.15vw;margin:1.4vh 0 0}
+iframe{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;border:0;background:#000}
+[hidden]{display:none!important}
+#storage-warning{position:fixed;bottom:0;left:0;right:0;z-index:5;padding:12px;margin:0;background:#111;color:#ffd87b;font-size:22px}
 
-#storage-warning{position:fixed;bottom:0;left:0;right:0;z-index:5;padding:12px;margin:0;background:#111;font-size:22px}
+.pairing-code.is-paired{font-size:3.3vw;letter-spacing:.03em}

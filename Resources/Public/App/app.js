@@ -1015,7 +1015,20 @@ async function renderDisplayPlayer(slug) {
     try{localStorage.setItem(deviceStorageKey,nextKey);localStorage.setItem('kiosky-player-url',next.href);localStorage.removeItem('kiosky-player-unpaired');}catch{}
     window.location.replace(next.href);
   };
+  const nativeTv=kioskyRuntime.nativeScreenAwake&&new URLSearchParams(location.search).get('tizen')==='1';
+  const nativeRejectionKey='kiosky-tv-authorization:'+slug;
+  let nativePairingRejected=false;
+  if(nativeTv)try{nativePairingRejected=localStorage.getItem(nativeRejectionKey)==='rejected';}catch{}
   const returnToPairing=async()=>{
+    if(nativeTv){
+      // A native TV retains its credential in its app shell. Do not silently navigate its iframe into
+      // web pairing or discard its stored credential on a failed state request.
+      nativePairingRejected=true;try{localStorage.setItem(nativeRejectionKey,'rejected');}catch{}
+      clearTimeout(timer);releasePlaybackMedia(document.querySelector('#player-slide'));currentItem=null;playerState=null;contentIdentity='';
+      document.body.innerHTML='<main class="player-error" id="tv-pairing-rejected" role="status"><strong>Display-Verbindung nicht bestätigt</strong><p>Die gespeicherte Kopplung bleibt erhalten. Bitte Verbindung und Display-Zuordnung prüfen.<br>Zurück öffnet das TV-Player-Menü.</p></main>';
+      window.dispatchEvent(new Event('kiosky:tv-pairing-rejected'));
+      return;
+    }
     try{if(navigator.serviceWorker?.controller){const channel=new MessageChannel();await new Promise(resolve=>{const timeout=setTimeout(resolve,1500);channel.port1.onmessage=()=>{clearTimeout(timeout);resolve();};navigator.serviceWorker.controller.postMessage({type:'kiosky:offline:clear'},[channel.port2]);});}}catch{}
     clearTimeout(timer);releasePlaybackMedia(document.querySelector('#player-slide'));
     try{localStorage.removeItem(cacheKey);localStorage.removeItem('kiosky.proof.'+slug);localStorage.removeItem(deviceStorageKey);localStorage.removeItem('kiosky-player-url');localStorage.removeItem('kiosky-browser-pairing');localStorage.removeItem('kiosky-display-name');localStorage.setItem('kiosky-player-unpaired','1');localStorage.setItem(unpairedStorageKey,'1');}catch{}
@@ -1055,12 +1068,13 @@ async function renderDisplayPlayer(slug) {
       if(heartbeatDue){heartbeatRecorded(heartbeatAt,sentContent);playbackProof?.acknowledge(next.proofAccepted);}
       if(key.startsWith('pc.'))try{localStorage.setItem(deviceStorageKey,key);localStorage.removeItem(unpairedStorageKey);localStorage.removeItem('kiosky-player-unpaired');}catch{}
       serverClockOffsetMs=playerServerClockOffset(next,requestStartedAt,responseReceivedAt,serverClockOffsetMs);
-      playerStateOffline=false;healthTelemetry?.success(next,responseReceivedAt-requestStartedAt);playerState=next;globalThis.KioskyFonts?.setCatalog(playerState.fonts||[]);playerState.cachedClockOffsetMs=serverClockOffsetMs;
+      if(nativePairingRejected&&nativeTv)try{localStorage.removeItem(nativeRejectionKey);}catch{}
+      nativePairingRejected=false;playerStateOffline=false;healthTelemetry?.success(next,responseReceivedAt-requestStartedAt);playerState=next;globalThis.KioskyFonts?.setCatalog(playerState.fonts||[]);playerState.cachedClockOffsetMs=serverClockOffsetMs;
       // Storage quota / private browsing must not discard a successfully received update.
       cachePlayerState(next);void prepareOffline();void capturePlayer(next.player?.captureRequest);
       document.querySelector('#player-offline-indicator')?.setAttribute('hidden','');return playerState;
     }catch{
-      playerStateOffline=true;healthTelemetry?.failure();if(!playerState)try{const cached=JSON.parse(localStorage.getItem(cacheKey));if(cached?.display&&Array.isArray(cached.slides)){playerState={...cached,commands:[]};serverClockOffsetMs=Number(cached.cachedClockOffsetMs||0);}}catch{}
+      playerStateOffline=true;healthTelemetry?.failure();if(nativePairingRejected)return null;if(!playerState)try{const cached=JSON.parse(localStorage.getItem(cacheKey));if(cached?.display&&Array.isArray(cached.slides)){playerState={...cached,commands:[]};serverClockOffsetMs=Number(cached.cachedClockOffsetMs||0);}}catch{}
       if(playerState)globalThis.KioskyFonts?.setCatalog(playerState.fonts||[]);document.querySelector('#player-offline-indicator')?.removeAttribute('hidden');return playerState;
     }
   };
@@ -1201,6 +1215,7 @@ async function renderDisplayPlayer(slug) {
     if(statePollRunning){if(force)pendingForcedRefresh=true;return;}statePollRunning=true;
     try{
       const previous=contentIdentity;if(!await fetchState())return;
+      if(kioskyRuntime.nativeScreenAwake&&!document.querySelector('#player-output')){renderShell(playerState);force=true;}
       applyPlayerBackground(playerState.display);contentIdentity=playbackIdentity(playerState);if(!playerState.slides.length)preloadImages.clear();applyMatrixViewport();applyEmergency();
       if(force||previous!==contentIdentity)startPlayback(true);else if(playerState?.playbackSync)startSynchronizedPlayback(false);
       // State already carries commands. Never replay them from an offline snapshot.
@@ -1209,7 +1224,7 @@ async function renderDisplayPlayer(slug) {
   };
   let initial=await fetchState(),initialRetryDelay=3000;
   while(!initial){
-    document.body.innerHTML='<main class="player-error"><strong>Warte auf Display-Verbindung</strong><p>Der Player versucht es automatisch erneut. Falls die Verbindung ausbleibt, bitte Netzwerk, Player-URL und Geräteschlüssel prüfen.</p></main>';
+    if(!nativePairingRejected)document.body.innerHTML='<main class="player-error"><strong>Warte auf Display-Verbindung</strong><p>Der Player versucht es automatisch erneut. Falls die Verbindung ausbleibt, bitte Netzwerk, Player-URL und Geräteschlüssel prüfen.</p></main>';
     await new Promise(resolve=>setTimeout(resolve,initialRetryDelay));
     initialRetryDelay=Math.min(initialRetryDelay*2,30000);initial=await fetchState();
   }
